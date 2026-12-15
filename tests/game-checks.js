@@ -122,8 +122,8 @@ window.gameChecks = {
 
     fresh();
     game.ladders = [new Ladder(game.player.x + 10)];
-    Object.assign(game.player, { feet: 250, onGround: false, vy: 0 }); Input.jump = true; steps(1); Input.jump = false;
-    eq("Leiter: in der Luft keine Umwandlung", game.player.climbing, null);
+    Object.assign(game.player, { feet: 250, onGround: false, vy: 0 }); game.prevJump = true; Input.jump = true; steps(1); Input.jump = false;
+    eq("Leiter: in der Luft keine Umwandlung durch gehaltene Taste", game.player.climbing, null);
 
     // Klettern: Leiter starr, Welt steht still, danach geht es weiter
     fresh();
@@ -148,7 +148,7 @@ window.gameChecks = {
     // Abschnitte (Plattform + Zugang)
     fresh();
     const sl = game.spawnSegment(700, { access: "ladder", bare: true });
-    eq("Abschnitt: Plattform plus Leiter", [sl.platform.x, sl.platform.w >= 520 && sl.platform.w <= 720, game.platforms.length, game.ladders.length, game.vines.length], [700, true, 1, 1, 0]);
+    eq("Abschnitt: Plattform plus Leiter", [sl.platform.x, sl.platform.w >= 780 && sl.platform.w <= 1000, game.platforms.length, game.ladders.length, game.vines.length], [700, true, 1, 1, 0]);
     fresh();
     game.spawnSegment(700, { access: "vine", bare: true });
     eq("Abschnitt: Plattform plus Liane", [game.platforms.length, game.ladders.length, game.vines.length], [1, 0, 1]);
@@ -249,13 +249,7 @@ window.gameChecks = {
     game.hearts = CFG.HEARTS; game.pickups = [atPlayer("heart")]; steps(1);
     eq("Herz-Extra heilt, aber nicht ueber das Maximum", [healed, game.hearts, game.pickups.length], [[2, 0], CFG.HEARTS, 0]);
 
-    fresh(); game.hearts = 3; game.pickups = [atPlayer("shield")]; steps(1);
-    const shielded = game.player.shield;
-    game.spawn("snake", 70); steps(1);
-    const blocked = [game.hearts, game.player.shield];
-    for (let i = 0; i < 20; i++) { game.enemies = []; game.step(0.05); } // Schutzzeit nach dem Treffer läuft ab
-    game.spawn("snake", 70); steps(1);
-    eq("Schild faengt genau einen Treffer ab", [shielded, blocked, game.hearts], [true, [3, false], 2]);
+    eq("Es gibt nur Herz und Granate als Extras", [...Array(60)].every(() => { game.hearts = 1; return ["heart", "grenade"].includes(game.spawnPickup(0, 0).kind); }), true);
 
     fresh(); game.grenades = 0; game.throwGrenade();
     const none = game.projectiles.length;
@@ -282,12 +276,12 @@ window.gameChecks = {
     // Neustart räumt alles ab (Review Focus 4)
     fresh();
     game.platforms = [new Platform(0, 500)]; game.ladders = [new Ladder(10)]; game.vines = [new Vine(50)];
-    game.player.startClimb(game.ladders[0]); game.player.shield = true; game.grenades = 2;
+    game.player.startClimb(game.ladders[0]); game.grenades = 2;
     game.projectiles = [new Projectile(300, 100, 0, 0, 0, "coconut")]; game.pickups = [atPlayer("heart")]; game.effects = [{ x: 1, y: 1, t: 0 }];
     game.start();
     eq("Neustart raeumt Abschnitte, Extras und Klettern ab",
-      [game.platforms.length, game.ladders.length, game.vines.length, game.projectiles.length, game.pickups.length, game.effects.length, game.grenades, game.player.shield, game.player.climbing],
-      [0, 0, 0, 0, 0, 0, 0, false, null]);
+      [game.platforms.length, game.ladders.length, game.vines.length, game.projectiles.length, game.pickups.length, game.effects.length, game.grenades, game.player.climbing],
+      [0, 0, 0, 0, 0, 0, 0, null]);
 
     game.state = "menu";
     return r;
@@ -331,15 +325,17 @@ window.gameChecks = {
     // Angriffe
     b = placed("gorilla"); steps(1);
     const barrel = game.projectiles.find((p) => p.kind === "barrel");
-    eq("Gorilla rollt ein Fass am Boden", [!!barrel, barrel && barrel.vx < 0, barrel && barrel.y + barrel.h], [true, true, CFG.GROUND_Y]);
+    const startY = barrel && barrel.y;
+    steps(70); // Bogen, Aufprall, Hüpfer, dann rollt es
+    eq("Gorilla wirft ein Fass aus den Haenden, es landet, huepft und rollt", [!!barrel, startY < CFG.GROUND_Y - 40, barrel.vx < 0, barrel.dead, barrel.y + barrel.h, barrel.g], [true, true, true, false, CFG.GROUND_Y, 0]);
     b = placed("tank"); steps(1);
     eq("Panzer schiesst eine Granate nach links", game.projectiles.some((p) => p.kind === "shell" && p.vx < 0), true);
     b = placed("golem"); steps(1);
     eq("Golem wirft einen Stein", game.projectiles.some((p) => p.kind === "rock" && p.vx < 0), true);
-    b = placed("heli"); steps(20);
-    eq("Hubschrauber feuert eine Salve", game.projectiles.filter((p) => p.kind === "bullet").length >= 2, true);
-    b = placed("general"); steps(40);
-    eq("General feuert drei Schuesse", game.projectiles.filter((p) => p.kind === "bullet").length >= 3, true);
+    b = placed("heli"); steps(60);
+    eq("Hubschrauber feuert eine Salve (1 bis 3 Schuesse)", game.projectiles.filter((p) => p.kind === "bullet").length >= 1, true);
+    b = placed("general"); steps(70);
+    eq("General feuert eine Salve (2 bis 3 Schuesse)", game.projectiles.filter((p) => p.kind === "bullet").length >= 2, true);
     b = placed("croc"); steps(1); let minX = b.x; for (let i = 0; i < 160; i++) { game.step(0.016); minX = Math.min(minX, b.x); }
     eq("Krokodil rennt los und kommt zurueck", [minX < b.homeX - 300, b.x > b.homeX - 100], [true, true]);
     b = placed("croc", 0); const crocMin = (() => { let m = 1e9; for (let i = 0; i < 160; i++) { game.step(0.016); m = Math.min(m, b.hitbox().x - (game.player.hitbox().x + game.player.hitbox().w)); } return m; })();
@@ -439,6 +435,33 @@ window.gameChecks = {
     eq("Level: alle Herzen weg -> gescheitert, keine Punkte-Highscore", [game.state, game.level !== null], ["gameover", true]);
     game.start(game.mode, game.levelIndex);
     eq("Neuer Versuch beginnt von vorn", [game.state, game.levelTime, game.eventIdx, game.levelPos, game.distance], ["playing", 0, 0, 0, 0]);
+
+    // Leitern muessen greifbar sein
+    lvl(0); game.platforms = [new Platform(60, 900)]; game.ladders = [new Ladder(game.player.hitbox().x + game.player.hitbox().w + 12)]; Input.jump = true; steps(1); Input.jump = false;
+    eq("Leiter: Greifbereich ist breiter als die Leiter", !!game.player.climbing, true);
+    lvl(0); game.platforms = [new Platform(60, 900)]; const lad2 = new Ladder(game.player.x + 8); game.ladders = [lad2];
+    game.player.onGround = false; game.player.feet = 250; game.player.vy = 50; Input.jump = false; steps(1); Input.jump = true; steps(1); Input.jump = false;
+    eq("Leiter: auch in der Luft per neu gedrueckter Sprungtaste greifbar", game.player.climbing === lad2, true);
+    lvl(0); game.player.onGround = false; game.player.feet = 250; game.player.vy = 50; game.ladders = [new Ladder(game.player.x + 8)]; Input.jump = true; steps(1);
+    eq("Leiter: gehaltene Sprungtaste greift in der Luft nicht (nur neu druecken)", game.player.climbing, null); Input.jump = false;
+    const ladderRuns = [0, 1, 2].map((li) => { // Bot drueckt, sobald die Leiter im Greifbereich ist: jede Leiter bis zum Mini-Boss muss klappen
+      lvl(li); const seen = new Set(); let got = 0;
+      for (let i = 0; i < 12000 && !game.boss; i++) {
+        game.ladders.forEach((l) => seen.add(l));
+        const b = game.player.hitbox(), l = game.ladders.find((q) => !q.used && rectsOverlap(b, q.grab()));
+        Input.jump = !!l; Input.fire = false; game.step(0.016);
+      }
+      Input.jump = false;
+      return [seen.size > 0, [...seen].filter((l) => l.used).length >= seen.size - 1]; // die letzte darf noch im Anflug sein
+    });
+    eq("Alle Leitern in allen Leveln sind hochkletterbar", ladderRuns, [[true, true], [true, true], [true, true]]);
+
+    // Boss-Schuesse kommen unregelmaessig
+    lvl(0); game.spawnBoss("heli", 2); game.boss.arrived = true; game.boss.x = game.boss.homeX; game.player.invuln = 1e9;
+    const shotAt = []; let known = new Set();
+    for (let i = 0; i < 3500; i++) { game.step(0.016); for (const p of game.projectiles) if (!known.has(p)) { known.add(p); shotAt.push(game.levelTime); } game.projectiles = []; }
+    const gaps = shotAt.slice(1).map((t, i) => Math.round((t - shotAt[i]) * 20)); // in 0,05-s-Stufen
+    eq("Hubschrauber schiesst unregelmaessig", [shotAt.length > 12, new Set(gaps).size > 6], [true, true]);
 
     // Tasten: Menue, Neustart-Sperre, Esc
     const key = (k) => dispatchEvent(new KeyboardEvent("keydown", { key: k }));

@@ -51,6 +51,8 @@ const game = {
   kills: 0,
   time: 0,
   jumpLock: false,
+  prevJump: false,
+  jumpEdge: false,
   newRecord: false,
   fireCd: 0,
   spawnCd: 2,
@@ -148,6 +150,8 @@ const game = {
   },
 
   tick(dt) {
+    this.jumpEdge = Input.jump && !this.prevJump; // Taste gerade neu gedrückt
+    this.prevJump = Input.jump;
     this.tryClimb();
     const d = this.level ? { speed: this.level.speed } : difficulty(this.distance); // Level: festes Tempo
     if (this.level) this.levelTime += dt;
@@ -185,7 +189,6 @@ const game = {
       k.dead = true;
       Sound.play("pickup");
       if (k.kind === "heart") { this.hearts = Math.min(CFG.HEARTS, this.hearts + 1); this.say("Roger that!"); }
-      else if (k.kind === "shield") this.player.shield = true;
       else this.grenades = Math.min(3, this.grenades + 1);
     }
     this.pickups = this.pickups.filter((k) => !k.dead);
@@ -217,13 +220,8 @@ const game = {
     this.projectiles = this.projectiles.filter((p) => !p.dead);
   },
 
-  // Ein Treffer auf den Spieler: Schild fängt ihn ab, sonst Herz weg. Danach kurz unverwundbar, bei 0 Herzen Game Over.
+  // Ein Treffer auf den Spieler: Herz weg. Danach kurz unverwundbar, bei 0 Herzen Game Over.
   hurt() {
-    if (this.player.shield) {
-      this.player.shield = false;
-      this.player.invuln = 0.6;
-      return;
-    }
     this.hearts--;
     this.player.invuln = CFG.INVULN;
     Sound.play("hurt");
@@ -232,9 +230,9 @@ const game = {
   },
 
   // Ein Baumkronen-Abschnitt: Plattform mit Leiter (unten, am Anfang) oder Liane (hängt kurz dahinter).
-  // Länge 520+: auch bei Höchsttempo reicht die Plattform noch, wenn der Aufstieg fertig ist.
+  // Länge 780+: auch bei Höchsttempo reicht die Plattform noch, wenn der Aufstieg fertig ist.
   spawnSegment(x, opts = {}) {
-    const platform = new Platform(x, 520 + this.rnd() * 200);
+    const platform = new Platform(x, 780 + this.rnd() * 220);
     const access = opts.access ?? (this.rnd() < 0.5 ? "ladder" : "vine");
     this.platforms.push(platform);
     if (access === "ladder") this.ladders.push(new Ladder(x + 6)); else this.vines.push(new Vine(x + 40));
@@ -251,7 +249,7 @@ const game = {
   // Zufälliges Extra: Herz nur, wenn der Spieler nicht voll ist.
   spawnPickup(x, y) {
     const r = this.rnd();
-    const kind = this.hearts < CFG.HEARTS && r < 0.5 ? "heart" : r < 0.75 ? "shield" : "grenade";
+    const kind = this.hearts < CFG.HEARTS && r < 0.5 ? "heart" : "grenade";
     const k = new Pickup(kind, x, y);
     this.pickups.push(k);
     return k;
@@ -286,11 +284,15 @@ const game = {
     if (p.climbing) return;
     const box = p.hitbox();
     if (p.onGround && Input.jump && !this.jumpLock) {
-      const ladder = this.ladders.find((l) => !l.used && rectsOverlap(box, l.zone()));
+      const ladder = this.ladders.find((l) => !l.used && rectsOverlap(box, l.grab()));
       if (ladder) { p.startClimb(ladder); this.jumpLock = true; }
     } else if (!p.onGround && p.feet > CFG.CANOPY_Y + 20) {
       const vine = this.vines.find((v) => !v.used && rectsOverlap(box, v.zone()));
       if (vine) p.startClimb(vine);
+      else if (this.jumpEdge) { // Sprungtaste in der Luft neu gedrückt: Leiter noch im Flug greifen
+        const ladder = this.ladders.find((l) => !l.used && rectsOverlap(box, l.grab()));
+        if (ladder) p.startClimb(ladder);
+      }
     }
   },
 
@@ -445,7 +447,6 @@ const game = {
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(10, 34, 66, 6);
     ctx.fillStyle = ready ? "#e6e9ec" : "#7d848b"; ctx.fillRect(11, 35, Math.round(64 * (1 - this.fireCd / CFG.FIRE_COOLDOWN)), 4);
     if (this.grenades > 0) drawText("GRANATEN " + this.grenades + "  [G]", 10, 46, 12, "#cfe0a0", "left");
-    if (this.player.shield) drawText("SCHILD", 10, this.grenades > 0 ? 61 : 46, 12, "#8cc8ff", "left");
     if (this.boss) { // Lebensleiste des Bosses
       const b = this.boss, bw = 200, bx = (CFG.W - bw) / 2;
       ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(bx - 1, 9, bw + 2, 10);

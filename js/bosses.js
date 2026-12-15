@@ -27,7 +27,7 @@ class Boss {
     this.homeX = CFG.W - this.w - (kind === "heli" ? 150 : 60);
     this.y = kind === "heli" ? 60 : CFG.GROUND_Y - this.h;
     this.rate = Math.max(0.6, 1 - 0.05 * level); // stärkere Bosse greifen schneller an
-    this.cd = 1.2;
+    this.cd = 1.2; // Zeit bis zum nächsten Angriff, nach jedem Angriff zufällig neu (unregelmäßig)
     this.t = 0;
     this.arrived = false;
     this.flash = 0;
@@ -63,25 +63,25 @@ class Boss {
       this.x = this.homeX - (e < CROC_WIND ? 0 : reach * Math.sin(Math.PI * Math.min(1, (e - CROC_WIND) / CROC_RUN)));
     }
     this.cd -= dt;
-    if (this.cd <= 0) { this.attack(game); this.cd = BOSS_DEF[this.type].cd * this.rate; }
+    if (this.cd <= 0) { this.attack(game); this.cd = BOSS_DEF[this.type].cd * this.rate * (0.55 + game.rnd() * 1.0); }
     if (this.burst > 0) {
       this.burstT -= dt;
-      if (this.burstT <= 0) { this.shootAt(game); this.burst--; this.burstT = 0.16; }
+      if (this.burstT <= 0) { this.shootAt(game); this.burst--; this.burstT = 0.1 + game.rnd() * 0.28; }
     }
   }
 
   attack(game) {
     const t = this.type, g = game.projectiles;
-    if (t === "gorilla") g.push(new Projectile(this.x, CFG.GROUND_Y - 14, -170 * K, 0, 0, "barrel", 14));
+    if (t === "gorilla") g.push(new Projectile(this.x + 4, this.y + this.h * 0.3, -(125 + game.rnd() * 70) * K, -110, 900, "barrel", 16)); // aus den Händen geworfen
     else if (t === "tank") { this.fireT = 0.15; g.push(new Projectile(this.x - 6, CFG.GROUND_Y - 30, -240 * K, 0, 0, "shell", 12)); }
     else if (t === "golem") g.push(lobbedShot({ x: this.x, y: this.y + this.h * 0.2 }, game.player, 1.0, 900, "rock", 12));
     else if (t === "croc") this.dashT = CROC_WIND + CROC_RUN;
-    else { this.burst = t === "general" ? 3 : 2; this.burstT = 0; } // heli, general: Salve
+    else { this.burst = t === "general" ? 2 + Math.floor(game.rnd() * 2) : 1 + Math.floor(game.rnd() * 3); this.burstT = 0; } // heli, general: Salve mit zufälliger Länge
   }
 
   shootAt(game) {
     const from = { x: this.x + 4, y: this.y + this.h * (this.type === "heli" ? 0.7 : 0.35) };
-    game.projectiles.push(aimedBullet(from, game.player, (this.type === "heli" ? 220 : 240) * K));
+    game.projectiles.push(aimedBullet(from, game.player, (this.type === "heli" ? 220 : 240) * K, (game.rnd() - 0.5) * 0.35));
   }
 
   // Der General hält die Pistole weit nach links: nur der Körper (rechte Hälfte) zählt.
