@@ -12,7 +12,7 @@ Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canva
 
 **Soldaten:** Auf der Startseite „SOLDAT“ (Taste S) wählt man den Soldaten. Vier Stück: Dschungel, Wüste (Rekord 300), Nacht (1000), Rambo (2500). Freigeschaltet wird mit dem Endlos-Highscore, die Wahl wird gespeichert. Die Farben entstehen durch Einfärben der Figur, es sind keine extra Bilder nötig.
 
-**Handy:** Auf Geräten mit Touch erscheinen Knöpfe links (Springen, Ducken), rechts (Granate) und unten Mitte (Pause, in der Pause auch Menü). Tippen oder Halten aufs Bild schießt dorthin. Am PC zum Ausprobieren `index.html?touch=1` öffnen (bei file:// geht der Zusatz nicht, dann den Server `tools/serve.py` benutzen).
+**Handy:** Auf Geräten mit Touch erscheinen Knöpfe links (Springen, Ducken), rechts (Granate) und unten Mitte (Pause, in der Pause auch Menü). Tippen oder Halten aufs Bild schießt dorthin. Am PC zum Ausprobieren `index.html?touch=1` öffnen.
 
 **Baumkronen:** An einer Leiter am Boden die Sprungtaste drücken, oder in eine hängende Liane springen. Oben läuft der Ast ein Stück, dann fällt man zurück auf den Boden.
 
