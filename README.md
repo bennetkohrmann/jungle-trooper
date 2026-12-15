@@ -2,6 +2,8 @@
 
 Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canvas gebaut: keine Bibliotheken, keine fremden Grafiken, alle Bilder sind im Code gemalt. Ein Soldat rennt automatisch nach rechts, springt, duckt sich und schießt auf Fledermäuse, Schlangen, Spinnen und gegnerische Soldaten. Es gibt zwei Wege: den Boden und die Baumkronen (per Leiter oder Liane erreichbar, dort wartet ein Affe mit Kokosnüssen). Extras: Herz, Granate. Zwei Modi: **Endlos** (wird immer schneller, Highscore) und **drei feste Level** als Speedrun mit Bestzeit. In jedem Level wartet in der Mitte ein Mini-Boss und am Ende der End-Boss (Hubschrauber und Gorilla, Panzer und Krokodil, General und Stein-Golem). Der Soldat ruft englische Sprüche in einer Sprechblase.
 
+**Online spielen:** https://bennetkohrmann.github.io/jungle-trooper/
+
 **Starten:** `index.html` im Browser öffnen (Doppelklick genügt, kein Server nötig).
 
 **Desktop-Verknüpfung:** `Jungle Trooper.lnk` öffnet das Spiel in einem eigenen Edge-Fenster ohne Browserleiste (zeigt immer auf diesen Ordner, ist also immer aktuell). Eine neue legt man mit Edge-Ziel `--app="file:///.../index.html"` an, Icon `assets/icon.ico`.
