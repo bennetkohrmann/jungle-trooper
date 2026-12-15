@@ -209,7 +209,7 @@ class Vine {
   constructor(x) {
     this.x = x;
     this.w = 10;
-    this.bottom = CFG.GROUND_Y - 85; // so tief, dass man mit einem Sprung hineinkommt
+    this.bottom = CFG.GROUND_Y - 62; // hängt tief: schon ein kurzer Sprung greift sie, stehend (Kopf bei 248) berührt man sie nicht
     this.t = 0;
     this.dead = false;
   }
