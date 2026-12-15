@@ -4,13 +4,23 @@
 const MUTE_KEY = "jungleTrooper.muted";
 const SOUND_KEYS = { music: true, fx: false, voice: false }; // Schalter und ihre Voreinstellung
 
-// Hintergrundmelodie in a-Moll, Achtelnoten als MIDI-Nummern (0 = Pause), und ein Basston je Takt.
-const MELODY = [
-  69, 0, 72, 0, 76, 0, 74, 72,  74, 0, 71, 0, 67, 0, 71, 0,  72, 0, 69, 0, 65, 0, 69, 72,  71, 0, 68, 0, 64, 0, 68, 71,
-  69, 0, 72, 0, 76, 0, 79, 76,  77, 0, 74, 0, 71, 0, 74, 77,  76, 0, 72, 0, 69, 0, 72, 76,  74, 71, 68, 71, 69, 0, 0, 0,
+// Eigene Chiptune-Lieder aus dem Code, also ohne Lizenz. melody: Achtelnoten als MIDI-Nummern (0 = Pause),
+// bass: ein Grundton je Takt (8 Achtel), len: Sekunden pro Achtel.
+const TRACKS = [
+  { name: "Dschungel", len: 0.22, wave: "square", vol: 0.018, bass: [45, 43, 41, 40, 45, 43, 41, 40], melody: [
+    69, 0, 72, 0, 76, 0, 74, 72,  74, 0, 71, 0, 67, 0, 71, 0,  72, 0, 69, 0, 65, 0, 69, 72,  71, 0, 68, 0, 64, 0, 68, 71,
+    69, 0, 72, 0, 76, 0, 79, 76,  77, 0, 74, 0, 71, 0, 74, 77,  76, 0, 72, 0, 69, 0, 72, 76,  74, 71, 68, 71, 69, 0, 0, 0 ] },
+  { name: "Action", len: 0.15, wave: "square", vol: 0.016, bass: [40, 40, 36, 38, 40, 40, 43, 35], melody: [
+    64, 64, 67, 64, 71, 0, 69, 67,  64, 64, 67, 64, 74, 0, 71, 69,  72, 72, 67, 72, 76, 0, 74, 72,  74, 74, 69, 74, 78, 0, 76, 74,
+    76, 0, 71, 0, 67, 69, 71, 74,  76, 0, 79, 0, 78, 76, 74, 71,  79, 0, 74, 0, 71, 74, 79, 83,  78, 75, 71, 75, 76, 0, 0, 0 ] },
+  { name: "Mondnacht", len: 0.32, wave: "triangle", vol: 0.04, bass: [38, 46, 41, 36, 38, 43, 45, 38], melody: [
+    69, 0, 0, 74, 0, 0, 77, 0,  74, 0, 0, 70, 0, 0, 65, 0,  69, 0, 0, 72, 0, 0, 77, 0,  76, 0, 0, 72, 0, 0, 67, 0,
+    69, 0, 74, 0, 77, 0, 81, 0,  79, 0, 74, 0, 70, 0, 67, 0,  69, 0, 73, 0, 76, 0, 73, 0,  74, 0, 0, 0, 0, 0, 0, 0 ] },
+  { name: "Siegesmarsch", len: 0.19, wave: "square", vol: 0.016, bass: [48, 43, 45, 41, 48, 41, 43, 48], melody: [
+    72, 0, 72, 74, 76, 0, 79, 0,  74, 0, 74, 76, 79, 0, 83, 0,  81, 0, 76, 0, 72, 76, 81, 0,  81, 0, 77, 0, 72, 77, 81, 0,
+    84, 0, 79, 0, 76, 0, 72, 0,  77, 79, 81, 0, 84, 0, 81, 0,  79, 0, 74, 0, 71, 74, 79, 83,  84, 0, 79, 0, 84, 0, 0, 0 ] },
 ];
-const BASS = [45, 43, 41, 40, 45, 43, 41, 40];
-const NOTE_LEN = 0.22;
+const TRACK_KEY = "jungleTrooper.track";
 
 const Sound = {
   ctx: null,
@@ -19,18 +29,27 @@ const Sound = {
   music: true,
   fx: false,
   voice: false,
+  track: 0, // Nummer in TRACKS
   step: 0, // nächste Achtel der Melodie
   nextAt: 0, // ihre Startzeit in ctx.currentTime
   out: null, // Lautstärkeregler der Musik
 
   init(store) {
     this.store = store;
+    try { this.track = TRACKS[store.getItem(TRACK_KEY)] ? Number(store.getItem(TRACK_KEY)) : 0; } catch (e) { this.track = 0; }
     try { this.muted = !!store && store.getItem(MUTE_KEY) === "1"; } catch (e) { this.muted = false; }
     for (const [k, def] of Object.entries(SOUND_KEYS)) {
       let v = null;
       try { v = store && store.getItem("jungleTrooper." + k); } catch (e) { /* gesperrt: Voreinstellung */ }
       this[k] = v === "1" || (v !== "0" && def);
     }
+  },
+
+  nextTrack() {
+    this.track = (this.track + 1) % TRACKS.length;
+    this.step = 0;
+    if (!this.music) this.toggle("music");
+    try { if (this.store) this.store.setItem(TRACK_KEY, String(this.track)); } catch (e) { /* gesperrt: gilt nur für diese Sitzung */ }
   },
 
   toggle(k) {
@@ -63,12 +82,14 @@ const Sound = {
     this.out.gain.value = play ? 1 : 0;
     if (!play) return;
     if (this.nextAt < c.currentTime) this.nextAt = c.currentTime + 0.05;
+    const t = TRACKS[this.track], hz = (m) => 440 * 2 ** ((m - 69) / 12);
     while (this.nextAt < c.currentTime + 0.3) {
-      const note = MELODY[this.step], at = this.nextAt - c.currentTime, hz = (m) => 440 * 2 ** ((m - 69) / 12);
-      if (note) this.tone(hz(note), hz(note), NOTE_LEN * 1.6, "square", 0.018, at, this.out);
-      if (this.step % 4 === 0) this.tone(hz(BASS[this.step >> 3]), hz(BASS[this.step >> 3]), NOTE_LEN * 3.5, "triangle", 0.05, at, this.out);
-      this.step = (this.step + 1) % MELODY.length;
-      this.nextAt += NOTE_LEN;
+      this.step %= t.melody.length;
+      const note = t.melody[this.step], at = this.nextAt - c.currentTime, bass = hz(t.bass[this.step >> 3]);
+      if (note) this.tone(hz(note), hz(note), t.len * 1.6, t.wave, t.vol, at, this.out);
+      if (this.step % 4 === 0) this.tone(bass, bass, t.len * 3.5, "triangle", 0.05, at, this.out);
+      this.step++;
+      this.nextAt += t.len;
     }
   },
 

@@ -613,7 +613,9 @@ window.gameChecks = {
     eq("Granate links ueber Springen", [rc("grenade").right < innerWidth / 2, rc("grenade").bottom <= rc("jump").top], [true, true]);
     const cr = canvasEl.getBoundingClientRect();
     eq("Bild fuellt den ganzen Bildschirm (Fenster quer oeffnen)", [Math.abs(cr.width - innerWidth) < 4, Math.abs(cr.height - innerHeight) < 4], [true, true]);
-    eq("Knoepfe klein", [rc("jump").width <= 0.17 * innerHeight, rc("duck").width <= 0.17 * innerHeight, rc("grenade").width <= 0.14 * innerHeight], [true, true, true]);
+    eq("Knoepfe klein", ["jump", "duck", "grenade"].map((k) => Math.round(rc(k).width / innerHeight * 100)), [21, 21, 17]);
+    eq("Sprung-Knopf ganz links am Rand", rc("jump").left <= 6, true);
+    eq("Soldat steht am Handy 10 % weiter rechts", game.player.x, 80 + Math.round(CFG.W * 0.1));
     const ps = getComputedStyle(b.pause);
     eq("Pause sieht aus wie der Soldat-Knopf", [ps.backgroundColor, ps.borderTopColor, ps.borderRadius, b.pause.textContent], ["rgb(42, 90, 46)", "rgb(111, 154, 120)", "0px", "PAUSE"]);
     eq("Pause oben rechts", [rc("pause").top < 0.15 * innerHeight, innerWidth - rc("pause").right < 0.15 * innerWidth], [true, true]);
@@ -638,7 +640,7 @@ window.gameChecks = {
     for (let i = 0; i < 90; i++) { game.step(1 / 60); if (game.player.vy < 0) again = true; }
     eq("Tipp weit vor dem Landen verfaellt", again, false);
     const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
-    const keep = [Sound.store, Sound.fx, Sound.voice, Sound.music, Sound.muted];
+    const keep = [Sound.store, Sound.fx, Sound.voice, Sound.music, Sound.muted, Sound.track];
     Sound.store = mem; Sound.fx = Sound.voice = false; Sound.music = true;
     game.toMenu("home"); game.draw();
     const gear = Menu.rects().find((x) => x.id === "settings");
@@ -653,9 +655,16 @@ window.gameChecks = {
     eq("Musik aus, gespeichert", [Sound.music, mem.d["jungleTrooper.music"]], [false, "0"]);
     Sound.init(mem);
     eq("Gespeicherte Einstellungen werden geladen, Musik ohne Eintrag ist an", [Sound.fx, Sound.voice, Sound.music, (Sound.init({ getItem: () => null }), Sound.music)], [true, false, false, true]);
+    Sound.store = mem; Sound.track = 0;
+    Menu.activate("track");
+    eq("Lied wechseln: naechstes Lied, gespeichert, Musik geht an", [Sound.track, mem.d["jungleTrooper.track"], Sound.music], [1, "1", true]);
+    for (let i = 1; i < TRACKS.length; i++) Menu.activate("track");
+    eq("Nach dem letzten Lied kommt wieder das erste", Sound.track, 0);
+    eq("Gespeichertes Lied wird geladen, Unsinn ergibt das erste", ["2", "99", "abc"].map((v) => (Sound.init({ getItem: () => v }), Sound.track)), [2, 0, 0]);
+    eq("Vier Lieder, Melodie und Bass passen zusammen", [TRACKS.length, TRACKS.every((t) => t.melody.length === t.bass.length * 8)], [4, true]);
     Menu.activate("back");
     eq("Zurueck zur Hauptseite", Menu.screen, "home");
-    [Sound.store, Sound.fx, Sound.voice, Sound.music, Sound.muted] = keep;
+    [Sound.store, Sound.fx, Sound.voice, Sound.music, Sound.muted, Sound.track] = keep;
     game.toMenu("home"); game.draw();
     return r;
   },

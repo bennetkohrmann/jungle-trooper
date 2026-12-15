@@ -7,7 +7,7 @@ class Player {
   }
 
   reset() {
-    this.x = 80;
+    this.x = CFG.TOUCH ? 80 + Math.round(CFG.W * 0.1) : 80; // am Handy weiter rechts, sonst liegt sie unter dem Daumen
     this.feet = CFG.GROUND_Y; // Unterkante, bleibt beim Ducken gleich
     this.vy = 0;
     this.onGround = true;

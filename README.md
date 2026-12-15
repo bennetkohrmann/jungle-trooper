@@ -22,4 +22,4 @@ Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canva
 
 **Tests:** `tests.html` prüft die reine Spiellogik. Das laufende Spiel lässt sich in der Browser-Konsole mit `tests/game-checks.js` prüfen.
 
-Entwurf und Plan stehen in `docs/superpowers/`. Musik, Soundeffekte und Stimmen lassen sich auf der Startseite unter „EINSTELLUNGEN“ schalten (Effekte und Stimmen sind ab Werk aus).
+Entwurf und Plan stehen in `docs/superpowers/`. Musik (vier eigene Chiptune-Lieder zur Auswahl), Soundeffekte und Stimmen lassen sich auf der Startseite unter „EINSTELLUNGEN“ schalten (Effekte und Stimmen sind ab Werk aus).

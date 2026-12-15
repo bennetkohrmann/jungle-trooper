@@ -11,12 +11,12 @@ const Menu = {
     if (this.screen === "home") return [{ id: "endless", x: 40, y: 118, w: 270, h: 196 }, { id: "levels", x: 330, y: 118, w: 270, h: 196 }, { id: "skins", x: 516, y: 5, w: 114, h: 24 }, { id: "settings", x: 10, y: 5, w: 140, h: 24 }];
     const back = { id: "back", x: 10, y: 10, w: 96, h: 22 };
     if (this.screen === "endless") return [back, { id: "start", x: 220, y: 192, w: 200, h: 34 }];
-    if (this.screen === "settings") return [back, ...this.SWITCHES.map(([id], i) => ({ id, x: 160, y: 104 + i * 58, w: 320, h: 44 }))];
+    if (this.screen === "settings") return [back, ...this.SWITCHES.map(([id], i) => ({ id, x: 160, y: 92 + i * 55, w: 320, h: 44 }))];
     if (this.screen === "skins") return [back, ...SKINS.map((s, i) => ({ id: "skin" + i, x: 20 + i * 155, y: 80, w: 145, h: 210 }))];
     return [back, ...LEVELS.map((lv, i) => ({ id: "l" + i, x: 20 + i * 205, y: 90, w: 190, h: 204 }))];
   },
 
-  SWITCHES: [["music", "Musik"], ["fx", "Soundeffekte"], ["voice", "Stimmen"]],
+  SWITCHES: [["music", "Musik"], ["track", "Lied"], ["fx", "Soundeffekte"], ["voice", "Stimmen"]],
 
   focusId() {
     if (this.screen === "settings") return this.SWITCHES[this.sel][0];
@@ -45,6 +45,7 @@ const Menu = {
   activate(id) {
     if (id === "endless" || id === "levels" || id === "skins" || id === "settings") this.go(id);
     else if (id in SOUND_KEYS) Sound.toggle(id);
+    else if (id === "track") Sound.nextTrack();
     else if (id.startsWith("skin")) this.pickSkin(Number(id.slice(4)));
     else if (id === "back") this.go("home");
     else {
@@ -210,10 +211,11 @@ const Menu = {
       const r = this.rects()[i + 1];
       this.panel(r.x, r.y, r.w, r.h, this.hot(id));
       drawText(label, r.x + 18, r.y + 14, 16, "#ffffff", "left");
-      drawText(Sound[id] ? "AN" : "AUS", r.x + r.w - 18, r.y + 14, 16, Sound[id] ? "#8fe08f" : "#8a9a8e", "right");
+      if (id === "track") drawText(TRACKS[Sound.track].name + "  >", r.x + r.w - 18, r.y + 14, 16, "#ffd23f", "right");
+      else drawText(Sound[id] ? "AN" : "AUS", r.x + r.w - 18, r.y + 14, 16, Sound[id] ? "#8fe08f" : "#8a9a8e", "right");
     });
     this.backButton();
-    drawText(TouchUI.on ? "Tippen: an oder aus" : "Klick oder Pfeiltasten + Enter: an oder aus      Esc: zurück", 320, 328, 11, "#ffffff", "center");
+    drawText(TouchUI.on ? "Tippen: umschalten" : "Klick oder Pfeiltasten + Enter: umschalten      Esc: zurück", 320, 328, 11, "#ffffff", "center");
   },
 
   drawSkins() {
