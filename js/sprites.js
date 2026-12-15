@@ -300,6 +300,30 @@ const SPRITES = {
 
 SPRITES.enemy = SPRITES.soldier.run.map((s) => tintFlip(s, "rgba(170,50,40,0.5)")); // vor dem Laden der PNGs, also aus den gemalten Bildern
 
+// Skin des Soldaten: Bild mit der Skin-Farbe multipliziert (kein Pixel-Auslesen, geht deshalb auch bei file://).
+const Skin = { index: 0 };
+const skinCache = new Map(); // Farbe -> WeakMap(Bild -> eingefärbtes Bild)
+function skinSprite(sprite, index = Skin.index) {
+  const tint = SKINS[index] && SKINS[index].tint;
+  if (!tint) return sprite;
+  let byImage = skinCache.get(tint);
+  if (!byImage) skinCache.set(tint, (byImage = new WeakMap()));
+  let t = byImage.get(sprite);
+  if (!t) {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = sprite.w + 2 * sprite.pad;
+    c.height = sprite.h + 2 * sprite.pad;
+    g.drawImage(sprite.canvas, 0, 0);
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = tint;
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = "destination-in"; // Umriss des Originals wiederherstellen
+    g.drawImage(sprite.canvas, 0, 0);
+    byImage.set(sprite, (t = { ...sprite, canvas: c }));
+  }
+  return t;
+}
+
 // Fertige Bilder aus assets/ ersetzen die gemalten Figuren. Namen: soldier_run_0..3, soldier_jump, soldier_duck,
 // bat_0/1, snake_0/1, spider_0/1, monkey_0/1, enemy_run_0..3 (.png). ASSET_FILES kommt aus assets/manifest.js.
 const ASSET_RE = /^(soldier_run|soldier_jump|soldier_duck|soldier_climb|bat|snake|spider|monkey|enemy_run|barrel|boss_(?:gorilla|croc|golem|tank|heli|general))(?:_(\d))?\.png$/;

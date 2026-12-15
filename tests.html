@@ -43,6 +43,9 @@ check("Level: Bosse nach Plan (Hubschrauber/Gorilla, Panzer/Krokodil, General/Go
 check("Level: um die Bosse bleibt es leer", () => [0, 1, 2].every((i) => { const mini = Math.round(LEVELS[i].mini.at * LEVELS[i].length); return evs(i).filter((e) => e.type !== "boss").every((e) => Math.abs(e.at - mini) > 350 && e.at < LEVELS[i].length - 350); }), true);
 check("Level: verschiedene seeds, verschiedene Ereignisse", () => JSON.stringify(buildEvents({ ...LEVELS[0], seed: 1 })) !== JSON.stringify(evs(0)), true);
 check("Level: enthaelt Gegner, Abschnitte und Extras", () => ["snake", "segment", "pickup"].map((t) => evs(0).some((e) => e.type === t)), [true, true, true]);
+check("Skins: vier, Standard immer frei, Schwellen steigen", () => [SKINS.length, skinUnlocked(0, 0), skinUnlocked(1, 299), skinUnlocked(1, 300), skinUnlocked(3, 2500), skinUnlocked(4, 1e9), skinUnlocked(-1, 1e9)], [4, true, false, true, true, false, false]);
+check("loadSkin: gespeicherte Wahl nur wenn freigeschaltet", () => { const st = (v) => ({ getItem: () => v }); return [loadSkin(st("2"), 1000), loadSkin(st("2"), 999), loadSkin(st("abc"), 5000), loadSkin(st(null), 5000), loadSkin(boom, 5000)]; }, [2, 0, 0, 0, 0]);
+check("saveSkin gesperrter Store wirft nicht", () => { saveSkin(boom, 2); return true; }, true);
 check("formatTime", () => [0, 5.04, 83.46, 600, 59.96].map(formatTime), ["0:00.0", "0:05.0", "1:23.5", "10:00.0", "1:00.0"]);
 check("loadBest ohne Eintrag / Muell", () => [loadBest(mem(null), 0), loadBest(mem("abc"), 0), loadBest(boom, 0)], [null, null, null]);
 check("saveBest: schneller speichert, langsamer nicht", () => { const s = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } }; return [saveBest(s, 1, 90), saveBest(s, 1, 80), saveBest(s, 1, 85), saveBest(s, 2, 70), loadBest(s, 1)]; }, [90, 80, 80, 70, 80]);

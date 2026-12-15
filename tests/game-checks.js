@@ -332,10 +332,11 @@ window.gameChecks = {
     eq("Panzer schiesst eine Granate nach links", game.projectiles.some((p) => p.kind === "shell" && p.vx < 0), true);
     b = placed("golem"); steps(1);
     eq("Golem wirft einen Stein", game.projectiles.some((p) => p.kind === "rock" && p.vx < 0), true);
-    b = placed("heli"); steps(60);
-    eq("Hubschrauber feuert eine Salve (1 bis 3 Schuesse)", game.projectiles.filter((p) => p.kind === "bullet").length >= 1, true);
-    b = placed("general"); steps(70);
-    eq("General feuert eine Salve (2 bis 3 Schuesse)", game.projectiles.filter((p) => p.kind === "bullet").length >= 2, true);
+    const bulletsSeen = (n) => { const seen = new Set(); for (let i = 0; i < n; i++) { game.step(0.05); game.hearts = 99; game.projectiles.forEach((q) => { if (q.kind === "bullet") seen.add(q); }); } return seen.size; };
+    b = placed("heli");
+    eq("Hubschrauber feuert eine Salve (1 bis 3 Schuesse)", bulletsSeen(25) >= 1, true);
+    b = placed("general"); b.cd = 0;
+    eq("General feuert eine Salve (2 bis 3 Schuesse)", bulletsSeen(25) >= 2, true);
     b = placed("croc"); steps(1); let minX = b.x; for (let i = 0; i < 160; i++) { game.step(0.016); minX = Math.min(minX, b.x); }
     eq("Krokodil rennt los und kommt zurueck", [minX < b.homeX - 300, b.x > b.homeX - 100], [true, true]);
     b = placed("croc", 0); const crocMin = (() => { let m = 1e9; for (let i = 0; i < 160; i++) { game.step(0.016); m = Math.min(m, b.hitbox().x - (game.player.hitbox().x + game.player.hitbox().w)); } return m; })();
@@ -464,7 +465,7 @@ window.gameChecks = {
     eq("Hubschrauber schiesst unregelmaessig", [shotAt.length > 12, new Set(gaps).size > 6], [true, true]);
 
     // Tasten: Menue, Neustart-Sperre, Esc
-    const key = (k) => dispatchEvent(new KeyboardEvent("keydown", { key: k }));
+    const key = (k) => { dispatchEvent(new KeyboardEvent("keydown", { key: k })); dispatchEvent(new KeyboardEvent("keyup", { key: k })); }; // keyup, sonst bleibt die Taste fuer die Eingabe gedrueckt
     game.store = mem; game.toMenu("levels"); key("2");
     eq("Levelwahl: Taste 2 startet Level 2", [game.mode, game.levelIndex, game.state], ["level", 1, "playing"]);
     game.toMenu("endless"); key(" ");
@@ -474,7 +475,7 @@ window.gameChecks = {
 
     // Startseiten: Hauptseite -> Endlos oder Level, Tastatur und Maus
     game.toMenu("home");
-    eq("Hauptseite ist die erste Seite", [game.state, Menu.screen, Menu.rects().length], ["menu", "home", 2]);
+    eq("Hauptseite ist die erste Seite (zwei Karten, Soldat-Knopf)", [game.state, Menu.screen, Menu.rects().length], ["menu", "home", 3]);
     key("ArrowRight"); key(" ");
     eq("Hauptseite: Pfeil rechts + Leertaste oeffnet die Levelwahl", Menu.screen, "levels");
     key("ArrowRight"); key("Enter");
@@ -509,6 +510,85 @@ window.gameChecks = {
     eq("Pause im Endlos-Modus: Esc fuehrt zur Endlos-Seite", [game.state, Menu.screen], ["menu", "endless"]);
 
     game.store = saved; game.state = "menu";
+    return r;
+  },
+
+  // Soldaten-Skins: Auswahl, Freischaltung, Einfärben.
+  skins() {
+    const r = {};
+    const eq = (name, actual, expected) => { r[name] = JSON.stringify(actual) === JSON.stringify(expected) ? true : actual; };
+    const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, x) { this.d[k] = String(x); } };
+    const saved = [game.store, game.highscore, Skin.index];
+    const key = (k) => { dispatchEvent(new KeyboardEvent("keydown", { key: k })); dispatchEvent(new KeyboardEvent("keyup", { key: k })); }; // keyup, sonst bleibt die Taste fuer die Eingabe gedrueckt
+    const canvasEl = document.getElementById("screen");
+    const click = (x, y) => { const b = canvasEl.getBoundingClientRect(); canvasEl.dispatchEvent(new MouseEvent("click", { clientX: b.left + (x * b.width) / CFG.W, clientY: b.top + (y * b.height) / CFG.H, bubbles: true })); };
+    const mid = (id) => { const q = Menu.rects().find((o) => o.id === id); return [q.x + q.w / 2, q.y + q.h / 2]; };
+    game.store = mem; game.highscore = 1200; Skin.index = 0;
+
+    game.toMenu("home"); key("s");
+    eq("Hauptseite: Taste S oeffnet die Soldatenwahl", Menu.screen, "skins");
+    key("2");
+    eq("Taste 2 waehlt Wueste und speichert", [Skin.index, mem.d["jungleTrooper.skin"]], [1, "1"]);
+    key("4");
+    eq("Gesperrter Soldat (Rekord 2500) laesst sich nicht waehlen", [Skin.index, mem.d["jungleTrooper.skin"]], [1, "1"]);
+    key("ArrowRight"); key("ArrowRight"); key("Enter");
+    eq("Pfeiltasten + Enter waehlen Nacht (Rekord 1000)", Skin.index, 2);
+    click(...mid("skin0"));
+    eq("Klick auf die Karte waehlt Dschungel", Skin.index, 0);
+    click(...mid("skin3"));
+    eq("Klick auf gesperrte Karte macht nichts", Skin.index, 0);
+    click(...mid("back"));
+    eq("Zurueck-Knopf", Menu.screen, "home");
+    click(...mid("skins"));
+    eq("Klick auf den Soldat-Knopf oeffnet die Wahl", Menu.screen, "skins");
+    key("Escape");
+    eq("Esc: zurueck zur Hauptseite", Menu.screen, "home");
+
+    const s0 = SPRITES.soldier.run[0], t1 = skinSprite(s0, 1);
+    eq("Einfaerben: Original bleibt, gleiche Groesse, gleiches Ergebnis aus dem Speicher", [skinSprite(s0, 0) === s0, t1 !== s0, t1.canvas.width === s0.w + 2 * s0.pad, skinSprite(s0, 1) === t1, skinSprite(s0, 2) !== t1], [true, true, true, true, true]);
+    for (const scr of ["home", "skins", "endless", "levels"]) { game.toMenu(scr); game.draw(); }
+    eq("Alle vier Menueseiten lassen sich zeichnen", true, true);
+
+    game.store = mem; game.highscore = 250; game.start(); game.score = 400; game.gameOver();
+    eq("Game Over: neuer Rekord schaltet Wueste frei und meldet es", [game.newSkin, game.highscore], ["WÜSTE", 400]);
+    game.start(); game.score = 450; game.gameOver();
+    eq("Kein weiterer Soldat: keine Meldung", game.newSkin, null);
+    game.draw();
+
+    [game.store, game.highscore, Skin.index] = saved; game.toMenu("home");
+    return r;
+  },
+
+  // Nur mit ?touch=1 in der Adresse: Knöpfe und Fingerbedienung.
+  touch() {
+    const r = {};
+    const eq = (name, actual, expected) => { r[name] = JSON.stringify(actual) === JSON.stringify(expected) ? true : actual; };
+    const pe = (el, type, o = {}) => el.dispatchEvent(new PointerEvent(type, { pointerType: "touch", pointerId: 7, bubbles: true, clientX: 300, clientY: 200, ...o }));
+    const b = TouchUI.buttons, canvasEl = document.getElementById("screen");
+    eq("Touch-Knoepfe sind aufgebaut", Object.keys(b).sort(), ["duck", "grenade", "jump", "menu", "pause"]);
+    game.toMenu("home"); game.draw();
+    eq("Im Menue keine Knoepfe sichtbar", Object.values(b).every((x) => x.style.display === "none"), true);
+    game.store = null; game.start(); game.hearts = 99; game.draw();
+    eq("Im Spiel: Springen, Ducken, Granate, Pause sichtbar, Menue nicht", ["jump", "duck", "grenade", "pause", "menu"].map((k) => b[k].style.display), ["block", "block", "block", "block", "none"]);
+    pe(b.jump, "pointerdown");
+    eq("Springen-Knopf gedrueckt", Input.jump, true); pe(b.jump, "pointerup");
+    eq("Springen-Knopf losgelassen", Input.jump, false);
+    pe(b.duck, "pointerdown"); const duckOn = Input.duck; pe(b.duck, "pointerup");
+    eq("Ducken-Knopf", [duckOn, Input.duck], [true, false]);
+    game.grenades = 1; pe(b.grenade, "pointerdown");
+    eq("Granate-Knopf wirft", [game.grenades, game.projectiles.some((p) => p.kind === "grenade")], [0, true]);
+    pe(canvasEl, "pointerdown", { clientX: 400, clientY: 150 });
+    eq("Tippen aufs Spielfeld schiesst und zielt", [Input.fire, !!Input.aim], [true, true]); pe(canvasEl, "pointerup");
+    eq("Finger weg: Schuss aus", Input.fire, false);
+    pe(b.pause, "pointerdown"); game.draw();
+    eq("Pause-Knopf: pausiert, Menue-Knopf erscheint", [game.state, b.menu.style.display, b.jump.style.display], ["paused", "block", "none"]);
+    pe(b.menu, "pointerdown");
+    eq("Menue-Knopf fuehrt ins Menue", [game.state, Menu.screen], ["menu", "endless"]);
+    game.start(); game.hearts = 1; game.hurt(); game.time += 1; canvasEl.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    eq("Tippen nach Game Over startet neu", game.state, "playing");
+    game.state = "paused"; canvasEl.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    eq("Tippen in der Pause setzt fort", game.state, "playing");
+    game.toMenu("home"); game.draw();
     return r;
   },
 

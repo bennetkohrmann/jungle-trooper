@@ -54,6 +54,7 @@ const game = {
   prevJump: false,
   jumpEdge: false,
   newRecord: false,
+  newSkin: null,
   fireCd: 0,
   spawnCd: 2,
   segCd: 4,
@@ -105,6 +106,7 @@ const game = {
     this.bubble = null;
     this.killTimes = [];
     this.newRecord = false;
+    this.newSkin = null;
     this.fireCd = 0;
     this.spawnCd = 2;
     this.segCd = 4;
@@ -384,7 +386,10 @@ const game = {
     this.overAt = this.time;
     if (this.level) return; // Level: nur nochmal versuchen, keine Punkte-Highscore
     this.newRecord = this.score > this.highscore;
+    const before = SKINS.filter((s, i) => skinUnlocked(i, this.highscore)).length;
     this.highscore = saveHighscore(this.store, this.score);
+    const after = SKINS.filter((s, i) => skinUnlocked(i, this.highscore)).length;
+    this.newSkin = after > before ? SKINS[after - 1].name : null; // neu freigeschalteter Soldat
   },
 
   // Schuss von der Gewehrmündung zur Maus, höchstens einer pro CFG.FIRE_COOLDOWN.
@@ -397,6 +402,7 @@ const game = {
   },
 
   draw() {
+    TouchUI.show(this.state);
     textQueue = [];
     this.drawScene();
     flushText();
@@ -480,8 +486,9 @@ const game = {
       drawText("GAME OVER", CFG.W / 2, 82, 40, "#ff4a4a", "center");
       drawText("Punkte: " + this.score, CFG.W / 2, 139, 18, "#ffffff", "center");
       drawText(this.newRecord ? "Neuer Highscore!" : "Highscore: " + this.highscore, CFG.W / 2, 168, 16, "#ffd23f", "center");
+      if (this.newSkin) drawText("Neuer Soldat freigeschaltet: " + this.newSkin, CFG.W / 2, 190, 14, "#8fe08f", "center");
     }
-    if (Math.floor(this.time * 2) % 2 === 0) drawText("Leertaste: nochmal   Esc: Menü", CFG.W / 2, 213, 16, "#ffffff", "center");
+    if (Math.floor(this.time * 2) % 2 === 0) drawText(TouchUI.on ? "Tippen: nochmal" : "Leertaste: nochmal   Esc: Menü", CFG.W / 2, 220, 16, "#ffffff", "center");
   },
 
   drawLevelClear() {
@@ -490,26 +497,38 @@ const game = {
     drawText("LEVEL GESCHAFFT!", CFG.W / 2, 82, 36, "#8fe08f", "center");
     drawText("Zeit: " + formatTime(this.levelTime), CFG.W / 2, 139, 20, "#ffffff", "center");
     drawText(this.newRecord ? "Neue Bestzeit!" : "Bestzeit: " + formatTime(this.levelBest), CFG.W / 2, 170, 16, "#ffd23f", "center");
-    if (Math.floor(this.time * 2) % 2 === 0) drawText("Leertaste: Menü", CFG.W / 2, 213, 16, "#ffffff", "center");
+    if (Math.floor(this.time * 2) % 2 === 0) drawText(TouchUI.on ? "Tippen: Menü" : "Leertaste: Menü", CFG.W / 2, 213, 16, "#ffffff", "center");
   },
 };
 window.game = game;
 game.highscore = loadHighscore(game.store);
+Skin.index = loadSkin(game.store, game.highscore);
 Sound.init(game.store);
+
+// Game Over / Level geschafft: nach kurzer Sperre (wildes Springen soll nicht sofort neu starten) neu starten oder ins Menü.
+const isOver = () => (game.state === "gameover" || game.state === "levelclear") && game.time - game.overAt > 0.8;
+function confirmOver() {
+  if (!isOver()) return;
+  if (game.state === "gameover") game.start(game.mode, game.levelIndex); else game.toMenu("levels");
+}
+// Aus Pause oder Game Over zurück in das Menü des laufenden Modus.
+function leaveToMenu() {
+  if (game.state === "paused" || isOver()) game.toMenu(game.mode === "level" ? "levels" : "endless");
+}
+function togglePause() {
+  if (game.state === "playing") game.state = "paused";
+  else if (game.state === "paused") game.state = "playing";
+}
 
 addEventListener("keydown", (e) => {
   if (e.repeat) return;
   const k = e.key.toLowerCase();
-  const over = (game.state === "gameover" || game.state === "levelclear") && game.time - game.overAt > 0.8; // kurze Sperre, damit wildes Springen nicht sofort neu startet
   if (game.state === "menu") Menu.key(k);
-  else if (over && k === " ") { if (game.state === "gameover") game.start(game.mode, game.levelIndex); else game.toMenu("levels"); }
-  if (k === "escape" && (game.state === "paused" || over)) game.toMenu(game.mode === "level" ? "levels" : "endless");
+  else if (k === " ") confirmOver();
+  if (k === "escape") leaveToMenu();
   if (k === "g") game.throwGrenade();
   if (k === "m" && SOUND_ON) Sound.toggleMute();
-  if (k === "p") {
-    if (game.state === "playing") game.state = "paused";
-    else if (game.state === "paused") game.state = "playing";
-  }
+  if (k === "p") togglePause();
 });
 addEventListener("blur", () => { if (game.state === "playing") game.state = "paused"; });
 

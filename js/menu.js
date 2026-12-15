@@ -1,22 +1,23 @@
-// Startseiten: Hauptseite (Endlos oder Level), Endlos-Seite, Levelwahl. Bedienung mit Tastatur und Maus.
+// Startseiten: Hauptseite (Endlos oder Level, Soldat), Endlos-Seite, Levelwahl, Soldatenwahl. Bedienung mit Tastatur und Maus.
 // Alle Felder sind Rechtecke aus rects(); dieselben Rechtecke zeichnen die Seite und fangen Klicks ab.
 const Menu = {
-  screen: "home", // home | endless | levels
+  screen: "home", // home | endless | levels | skins
   sel: 0, // Fokus per Tastatur: home 0 = Endlos, 1 = Level; levels 0..2
   hover: null, // Feld unter der Maus
   canvas: null,
   boss: null, // Gorilla als Bild auf der Level-Karte
 
   rects() {
-    if (this.screen === "home") return [{ id: "endless", x: 40, y: 118, w: 270, h: 196 }, { id: "levels", x: 330, y: 118, w: 270, h: 196 }];
+    if (this.screen === "home") return [{ id: "endless", x: 40, y: 118, w: 270, h: 196 }, { id: "levels", x: 330, y: 118, w: 270, h: 196 }, { id: "skins", x: 516, y: 10, w: 114, h: 22 }];
     const back = { id: "back", x: 10, y: 10, w: 96, h: 22 };
     if (this.screen === "endless") return [back, { id: "start", x: 220, y: 192, w: 200, h: 34 }];
+    if (this.screen === "skins") return [back, ...SKINS.map((s, i) => ({ id: "skin" + i, x: 20 + i * 155, y: 80, w: 145, h: 210 }))];
     return [back, ...LEVELS.map((lv, i) => ({ id: "l" + i, x: 20 + i * 205, y: 90, w: 190, h: 204 }))];
   },
 
   focusId() {
     if (this.screen === "home") return ["endless", "levels"][this.sel];
-    return this.screen === "endless" ? "start" : "l" + this.sel;
+    return this.screen === "endless" ? "start" : (this.screen === "skins" ? "skin" : "l") + this.sel;
   },
 
   hot(id) { return this.hover === id || this.focusId() === id; },
@@ -25,6 +26,7 @@ const Menu = {
   focus(id) {
     if (this.screen === "home" && (id === "endless" || id === "levels")) this.sel = id === "endless" ? 0 : 1;
     else if (this.screen === "levels" && id[0] === "l") this.sel = Number(id.slice(1));
+    else if (this.screen === "skins" && id.startsWith("skin")) this.sel = Number(id.slice(4));
   },
 
   go(screen) {
@@ -32,10 +34,12 @@ const Menu = {
     this.hover = null;
     if (screen === "levels") this.sel = Math.min(game.levelIndex, LEVELS.length - 1);
     if (screen === "home") this.sel = game.mode === "level" ? 1 : 0;
+    if (screen === "skins") this.sel = Skin.index;
   },
 
   activate(id) {
-    if (id === "endless" || id === "levels") this.go(id);
+    if (id === "endless" || id === "levels" || id === "skins") this.go(id);
+    else if (id.startsWith("skin")) this.pickSkin(Number(id.slice(4)));
     else if (id === "back") this.go("home");
     else {
       if (this.canvas) this.canvas.style.cursor = "";
@@ -43,11 +47,25 @@ const Menu = {
     }
   },
 
+  // Soldat wählen, wenn mit dem Highscore freigeschaltet.
+  pickSkin(i) {
+    if (!skinUnlocked(i, game.highscore)) return;
+    Skin.index = i;
+    saveSkin(game.store, i);
+  },
+
   key(k) {
     const left = k === "arrowleft" || k === "a", right = k === "arrowright" || k === "d";
     const up = k === "arrowup" || k === "w", down = k === "arrowdown" || k === "s", ok = k === " " || k === "enter";
     if (this.screen === "home") {
-      if (left) this.sel = 0; else if (right) this.sel = 1; else if (ok) this.activate(this.focusId());
+      if (left) this.sel = 0; else if (right) this.sel = 1; else if (ok) this.activate(this.focusId()); else if (k === "s") this.go("skins");
+    } else if (this.screen === "skins") {
+      const n = SKINS.length;
+      if (left || up) this.sel = (this.sel + n - 1) % n;
+      else if (right || down) this.sel = (this.sel + 1) % n;
+      else if (ok) this.activate(this.focusId());
+      else if (/^[1-9]$/.test(k) && SKINS[Number(k) - 1]) this.pickSkin(Number(k) - 1);
+      else if (k === "escape") this.go("home");
     } else if (this.screen === "endless") {
       if (ok || k === "e") this.activate("start"); else if (k === "escape") this.go("home");
     } else {
@@ -81,6 +99,10 @@ const Menu = {
   backButton() { this.button(this.rects()[0], "< ZURÜCK", this.hot("back")); },
 
   controls() {
+    if (TouchUI.on) {
+      drawText("Knöpfe links: springen, ducken   Tippen aufs Bild: dorthin schießen   Knopf rechts: Granate", CFG.W / 2, 322, 12, "#ffffff", "center");
+      return;
+    }
     drawText("Springen/Klettern: Leertaste, W, Pfeil hoch oder 8   Ducken: S, Pfeil runter, 2 oder 5", CFG.W / 2, 316, 12, "#ffffff", "center");
     drawText("Maus: zielen, schießen   G oder rechte Maustaste: Granate   P: Pause   Esc: Menü", CFG.W / 2, 334, 12, "#ffffff", "center");
   },
@@ -99,6 +121,7 @@ const Menu = {
 
   draw() {
     if (this.screen === "home") this.drawHome();
+    else if (this.screen === "skins") this.drawSkins();
     else if (this.screen === "endless") this.drawEndless();
     else this.drawLevels();
   },
@@ -114,7 +137,7 @@ const Menu = {
     // Endlos: der laufende Soldat mit Tempo-Strichen
     let cx = a.x + a.w / 2, y = a.y + oyA;
     drawText("ENDLOS", cx, y + 14, 26, "#ffffff", "center");
-    const run = SPRITES.soldier.run, s = run[Math.floor(game.time / 0.1) % run.length];
+    const run = SPRITES.soldier.run, s = skinSprite(run[Math.floor(game.time / 0.1) % run.length]);
     for (let i = 0; i < 3; i++) px(ctx, cx - 62 + i * 5, y + 62 + i * 14, 22 - i * 4, 2, "#8fb98f");
     drawSprite(ctx, s, cx - s.w / 2, y + 46, false);
     drawText("Immer schneller, immer mehr", cx, y + 124, 12, "#cfe0a0", "center");
@@ -128,7 +151,27 @@ const Menu = {
     drawText("Speedrun auf Bestzeit", cx, y + 139, 12, "#cfe0a0", "center");
     const done = LEVELS.filter((lv, i) => loadBest(game.store, i) !== null).length;
     drawText("Geschafft: " + done + " von " + LEVELS.length, cx, y + 158, 12, "#ffd23f", "center");
-    drawText("Pfeiltasten: wählen      Enter, Leertaste oder Klick: öffnen", CFG.W / 2, 328, 12, "#ffffff", "center");
+    this.button(this.rects()[2], "SOLDAT [S]", this.hot("skins"));
+    drawText(TouchUI.on ? "Tippen: öffnen" : "Pfeiltasten: wählen      Enter, Leertaste oder Klick: öffnen", CFG.W / 2, 328, 12, "#ffffff", "center");
+  },
+
+  drawSkins() {
+    drawText("SOLDAT WÄHLEN", CFG.W / 2, 28, 30, "#ffd23f", "center");
+    drawText("Neue Soldaten schaltest du im Endlos-Modus mit dem Highscore frei. Dein Rekord: " + game.highscore, CFG.W / 2, 64, 11, "#cfe0a0", "center");
+    SKINS.forEach((sk, i) => {
+      const r = this.rects()[i + 1], hot = this.hot(r.id), open = skinUnlocked(i, game.highscore), y = r.y + (hot ? -4 : 0), cx = r.x + r.w / 2;
+      this.panel(r.x, y, r.w, r.h, hot);
+      drawText(String(i + 1), r.x + 12, y + 8, 28, hot ? "#ffd23f" : "#ffffff", "left");
+      drawText(sk.name, cx, y + 46, 15, open ? "#ffffff" : "#8a9a8e", "center");
+      const run = SPRITES.soldier.run, s = skinSprite(run[Math.floor(game.time / 0.1) % run.length], i);
+      ctx.globalAlpha = open ? 1 : 0.28;
+      drawSprite(ctx, s, cx - s.w, y + 66, false, 2);
+      ctx.globalAlpha = 1;
+      if (!open) px(ctx, cx - 7, y + 114, 14, 10, "#cfd6dc"), px(ctx, cx - 4, y + 106, 8, 8, "#8a9a8e"), px(ctx, cx - 2, y + 108, 4, 6, "#1a2a20"); // Schloss
+      drawText(open ? (i === Skin.index ? "AKTIV" : "Klick: wählen") : "Rekord " + sk.need, cx, y + 178, 12, open ? (i === Skin.index ? "#8fe08f" : "#cfe0a0") : "#ffd23f", "center");
+    });
+    this.backButton();
+    drawText(TouchUI.on ? "Tippen: wählen" : "Klick oder 1 bis 4: wählen      Pfeiltasten + Enter      Esc: zurück", CFG.W / 2, 328, 11, "#ffffff", "center");
   },
 
   drawEndless() {
@@ -158,7 +201,7 @@ const Menu = {
       drawText(best === null ? "Noch keine Zeit" : "Bestzeit " + formatTime(best), cx, y + 187, 11, best === null ? "#8a9a8e" : "#ffd23f", "center");
     });
     this.backButton();
-    drawText("Klick oder 1, 2, 3: Level starten      Pfeiltasten + Enter: wählen      Esc: zurück", CFG.W / 2, 328, 11, "#ffffff", "center");
+    drawText(TouchUI.on ? "Tippen: Level starten" : "Klick oder 1, 2, 3: Level starten      Pfeiltasten + Enter: wählen      Esc: zurück", CFG.W / 2, 328, 11, "#ffffff", "center");
   },
 };
 

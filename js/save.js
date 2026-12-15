@@ -39,3 +39,19 @@ function saveBest(store, level, secs) {
   }
   return best;
 }
+
+// Gewählter Skin (Nummer). Gilt nur, wenn er mit dem Highscore freigeschaltet ist, sonst Standard (0).
+const SKIN_KEY = "jungleTrooper.skin";
+
+function loadSkin(store, highscore) {
+  try {
+    const i = parseInt(store.getItem(SKIN_KEY), 10);
+    return skinUnlocked(i, highscore) ? i : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function saveSkin(store, i) {
+  try { store.setItem(SKIN_KEY, String(i)); } catch (e) { /* Wahl gilt nur für diese Sitzung */ }
+}

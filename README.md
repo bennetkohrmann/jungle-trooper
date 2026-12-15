@@ -10,10 +10,14 @@ Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canva
 
 **Menü:** Startseite mit zwei Karten (Endlos, Level), per Klick oder Pfeiltasten + Enter/Leertaste. Die Endlos-Seite startet mit der Leertaste, die Levelwahl zeigt drei Karten (Klick oder Taste 1, 2, 3) mit Bossen und Bestzeit. Stirbst du in einem Level, beginnst du von vorn und die Uhr startet neu. Die Level sind reine Daten in `js/levels/` (Tempo, Länge, Gegnermix, Bosse), ein neues Level braucht keinen neuen Spielcode.
 
+**Soldaten:** Auf der Startseite „SOLDAT“ (Taste S) wählt man den Soldaten. Vier Stück: Dschungel, Wüste (Rekord 300), Nacht (1000), Rambo (2500). Freigeschaltet wird mit dem Endlos-Highscore, die Wahl wird gespeichert. Die Farben entstehen durch Einfärben der Figur, es sind keine extra Bilder nötig.
+
+**Handy:** Auf Geräten mit Touch erscheinen Knöpfe links (Springen, Ducken), rechts (Granate) und unten Mitte (Pause, in der Pause auch Menü). Tippen oder Halten aufs Bild schießt dorthin. Am PC zum Ausprobieren `index.html?touch=1` öffnen (bei file:// geht der Zusatz nicht, dann den Server `tools/serve.py` benutzen).
+
 **Baumkronen:** An einer Leiter am Boden die Sprungtaste drücken, oder in eine hängende Liane springen. Oben läuft der Ast ein Stück, dann fällt man zurück auf den Boden.
 
 **Eigene Figuren:** fertige PNGs aus Gemini ersetzen die gemalten Figuren, siehe `docs/gemini-prompts.md`, `docs/gemini-prompts-etappe2.md` und `tools/prep_sprites.py`.
 
 **Tests:** `tests.html` prüft die reine Spiellogik. Das laufende Spiel lässt sich in der Browser-Konsole mit `tests/game-checks.js` prüfen.
 
-Entwurf und Plan stehen in `docs/superpowers/`. Ton und Stimme sind vorerst aus (`SOUND_ON` in `js/sound.js`). Geplant sind noch Skins und Handy-Bedienung.
+Entwurf und Plan stehen in `docs/superpowers/`. Ton und Stimme sind vorerst aus (`SOUND_ON` in `js/sound.js`). Geplant sind noch Feinschliff und GitHub Pages.
