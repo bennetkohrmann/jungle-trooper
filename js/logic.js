@@ -33,7 +33,7 @@ function rng(seed) {
 }
 
 // Leben eines Bosses: Grundwert der Art mal Faktor 0,5 + 0,15 pro Stufe, höchstens 1,6.
-const BOSS_BASE_HP = { heli: 20, gorilla: 22, tank: 24, croc: 18, general: 26, golem: 30 };
+const BOSS_BASE_HP = { heli: 10, gorilla: 11, tank: 12, croc: 9, general: 13, golem: 15 };
 function bossHp(kind, level) { return Math.round(BOSS_BASE_HP[kind] * Math.min(1.6, 0.5 + 0.15 * level)); }
 
 // Die festen Level. Jede Datei in js/levels/ schiebt ihre Beschreibung hier hinein (nur Daten, kein Spielcode).

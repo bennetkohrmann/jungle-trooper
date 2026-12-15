@@ -318,7 +318,7 @@ window.gameChecks = {
     let b = placed("gorilla"); b.cd = 99; const hp0 = b.hp; game.bullets = [shotAt(b)]; steps(1);
     eq("Schuss kostet den Boss ein Leben, er lebt weiter", [b.hp, b.dead, !!game.boss, game.kills], [hp0 - 1, false, true, 0]);
     b = placed("golem"); b.cd = 99; const hp1 = b.hp; const c = b.hitbox(); game.explodeAt(c.x + c.w / 2, c.y + c.h / 2);
-    eq("Granate macht 8 Schaden am Boss", [b.hp, b.dead], [hp1 - 8, false]);
+    eq("Granate macht 4 Schaden am Boss", [b.hp, b.dead], [hp1 - 4, false]);
     b = placed("tank"); b.cd = 99; b.x = game.player.x; game.hearts = 3; steps(1);
     eq("Boss-Beruehrung verletzt den Spieler, der Boss lebt", [game.hearts, b.dead], [2, false]);
 

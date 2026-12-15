@@ -28,6 +28,6 @@ python tools/prep_sprites.py spider --height 26 --split 2 --align center roh/spi
 python tools/prep_sprites.py enemy_run --height 56 --split 4 roh/gegner.png
 ```
 
-## Später (Etappe 3)
+## Bosse
 
-Die sechs Bosse gehen nach demselben Muster. Herz, Schild und Granate sind im Code gemalt.
+Siehe `gemini-prompts-bosse.md`. Herz, Schild und Granate sind im Code gemalt.

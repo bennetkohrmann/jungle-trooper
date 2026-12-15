@@ -270,7 +270,7 @@ const game = {
     const R = 90, near = (b) => Math.hypot(b.x + b.w / 2 - x, b.y + b.h / 2 - y) <= R;
     for (const e of this.enemies) {
       if (e.dead || !near(e.hitbox())) continue;
-      if (e.isBoss) e.hit(8); // Boss: Schaden statt sofort weg
+      if (e.isBoss) e.hit(4); // Boss: Schaden statt sofort weg
       else { e.dead = true; this.registerKill(); }
     }
     Sound.play("boom");
