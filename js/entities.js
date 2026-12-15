@@ -83,10 +83,10 @@ class Player {
   }
 
   sprite() {
-    const s = SPRITES.soldier;
+    const s = soldierSet();
     const climb = s.climb.filter(Boolean); // Klettern-Bilder sind optional und laden einzeln
-    if (this.climbing && climb.length) return skinSprite(climb[Math.floor(this.anim / 0.15) % climb.length]);
-    return skinSprite(!this.onGround ? s.jump : this.ducking ? s.duck : s.run[Math.floor(this.anim / 0.1) % s.run.length]);
+    if (this.climbing && climb.length) return climb[Math.floor(this.anim / 0.15) % climb.length];
+    return !this.onGround ? s.jump : this.ducking ? s.duck : s.run[Math.floor(this.anim / 0.1) % s.run.length];
   }
 
   draw(ctx) {

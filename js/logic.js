@@ -26,12 +26,12 @@ function calcScore(distance, kills) {
   return Math.floor(distance / 10) + kills * 25;
 }
 
-// Soldaten-Skins: tint wird auf die Figur multipliziert (null = Originalfarben). need = Endlos-Highscore zum Freischalten.
+// Soldaten-Skins: Bilder kommen aus assets/skin<Nummer>_*.png (0 = soldier_*.png). need = Endlos-Highscore zum Freischalten.
 const SKINS = [
-  { name: "DSCHUNGEL", need: 0, tint: null },
-  { name: "WÜSTE", need: 300, tint: "#e8c88a" },
-  { name: "NACHT", need: 1000, tint: "#6f7fb0" },
-  { name: "RAMBO", need: 2500, tint: "#e0604c" },
+  { name: "DSCHUNGEL", need: 0 },
+  { name: "WÜSTE", need: 300 },
+  { name: "SCHNEE", need: 1000 },
+  { name: "RAMBO", need: 2500 },
 ];
 const skinUnlocked = (i, highscore) => !!SKINS[i] && highscore >= SKINS[i].need;
 

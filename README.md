@@ -12,7 +12,7 @@ Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canva
 
 **Menü:** Startseite mit zwei Karten (Endlos, Level), per Klick oder Pfeiltasten + Enter/Leertaste. Die Endlos-Seite startet mit der Leertaste, die Levelwahl zeigt drei Karten (Klick oder Taste 1, 2, 3) mit Bossen und Bestzeit. Stirbst du in einem Level, beginnst du von vorn und die Uhr startet neu. Die Level sind reine Daten in `js/levels/` (Tempo, Länge, Gegnermix, Bosse), ein neues Level braucht keinen neuen Spielcode.
 
-**Soldaten:** Auf der Startseite „SOLDAT“ (Taste S) wählt man den Soldaten. Vier Stück: Dschungel, Wüste (Rekord 300), Nacht (1000), Rambo (2500). Freigeschaltet wird mit dem Endlos-Highscore, die Wahl wird gespeichert. Die Farben entstehen durch Einfärben der Figur, es sind keine extra Bilder nötig.
+**Soldaten:** Auf der Startseite „SOLDAT“ (Taste S) wählt man den Soldaten. Vier Stück: Dschungel, Wüste (Rekord 300), Schnee (1000), Rambo (2500). Freigeschaltet wird mit dem Endlos-Highscore, die Wahl wird gespeichert. Jeder hat eigene Bilder (`assets/skin1_*` bis `skin3_*`).
 
 **Handy:** Auf Geräten mit Touch erscheinen Knöpfe links (Springen, Ducken), rechts (Granate) und unten Mitte (Pause, in der Pause auch Menü). Tippen oder Halten aufs Bild schießt dorthin. Am PC zum Ausprobieren `index.html?touch=1` öffnen.
 

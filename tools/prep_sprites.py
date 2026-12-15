@@ -62,7 +62,7 @@ def desaturate_tint(img):
     for y in range(img.height):
         for x in range(img.width):
             r, g, b, a = px[x, y]
-            if a and r - g > 10 and b - g > 10:
+            if a and r - g > 10 and b - g > 10 and b > r * 0.6:  # b nahe r = violett; Rot (Stirnband) bleibt
                 px[x, y] = (g, g, g, a)
     return img
 

@@ -161,7 +161,7 @@ const Menu = {
     // Endlos: der laufende Soldat mit Tempo-Strichen
     let cx = a.x + a.w / 2, y = a.y + oyA;
     drawText("ENDLOS", cx, y + 14, 26, "#ffffff", "center");
-    const run = SPRITES.soldier.run, s = skinSprite(run[Math.floor(game.time / 0.1) % run.length]);
+    const run = soldierSet().run, s = run[Math.floor(game.time / 0.1) % run.length];
     drawSprite(ctx, s, cx - s.w / 2, y + 46, false);
     drawText("Immer schneller, immer mehr", cx, y + 124, 12, "#cfe0a0", "center");
     drawText("Gegner. Jage den Rekord!", cx, y + 139, 12, "#cfe0a0", "center");
@@ -186,7 +186,7 @@ const Menu = {
       this.panel(r.x, y, r.w, r.h, hot);
       drawText(String(i + 1), r.x + 12, y + 8, 28, hot ? "#ffd23f" : "#ffffff", "left");
       drawText(sk.name, cx, y + 46, 15, open ? "#ffffff" : "#8a9a8e", "center");
-      const run = SPRITES.soldier.run, s = skinSprite(run[Math.floor(game.time / 0.1) % run.length], i);
+      const run = soldierSet(i).run, s = run[Math.floor(game.time / 0.1) % run.length];
       ctx.globalAlpha = open ? 1 : 0.28;
       drawSprite(ctx, s, cx - s.w, y + 66, false, 2);
       ctx.globalAlpha = 1;

@@ -541,7 +541,7 @@ window.gameChecks = {
     key("4");
     eq("Gesperrter Soldat (Rekord 2500) laesst sich nicht waehlen", [Skin.index, mem.d["jungleTrooper.skin"]], [1, "1"]);
     key("ArrowRight"); key("ArrowRight"); key("Enter");
-    eq("Pfeiltasten + Enter waehlen Nacht (Rekord 1000)", Skin.index, 2);
+    eq("Pfeiltasten + Enter waehlen Schnee (Rekord 1000)", Skin.index, 2);
     click(...mid("skin0"));
     eq("Klick auf die Karte waehlt Dschungel", Skin.index, 0);
     click(...mid("skin3"));
@@ -553,8 +553,18 @@ window.gameChecks = {
     key("Escape");
     eq("Esc: zurueck zur Hauptseite", Menu.screen, "home");
 
-    const s0 = SPRITES.soldier.run[0], t1 = skinSprite(s0, 1);
-    eq("Einfaerben: Original bleibt, gleiche Groesse, gleiches Ergebnis aus dem Speicher", [skinSprite(s0, 0) === s0, t1 !== s0, t1.canvas.width === s0.w + 2 * s0.pad, skinSprite(s0, 1) === t1, skinSprite(s0, 2) !== t1], [true, true, true, true, true]);
+    const file = (spr) => spr && spr.canvas.src ? spr.canvas.src.split("/").pop() : null;
+    for (const i of [1, 2, 3]) {
+      Skin.index = i; game.player.reset();
+      const p = game.player, got = [file(p.sprite())];
+      p.onGround = false; got.push(file(p.sprite()));
+      p.onGround = true; p.ducking = true; got.push(file(p.sprite()));
+      p.ducking = false; p.climbing = {}; got.push(file(p.sprite()));
+      eq("Soldat " + i + " nutzt seine eigenen Bilder (Lauf, Sprung, Ducken, Klettern)", got, ["run_0", "jump", "duck", "climb_0"].map((f) => "skin" + i + "_" + f + ".png"));
+    }
+    const keep = SPRITES.skins[1].jump; SPRITES.skins[1].jump = null;
+    eq("Unvollstaendig geladener Satz faellt auf Dschungel zurueck", soldierSet(1) === SPRITES.soldier, true);
+    SPRITES.skins[1].jump = keep; game.player.reset(); Skin.index = 0;
     for (const scr of ["home", "skins", "endless", "levels"]) { game.toMenu(scr); game.draw(); }
     eq("Alle vier Menueseiten lassen sich zeichnen", true, true);
 

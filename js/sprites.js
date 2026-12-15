@@ -268,6 +268,7 @@ const SPRITES = {
     duck: soldierPix({ folded: true }, 12).toSprite(12),
     climb: [], // soldier_climb_0.. aus assets/, bis dahin zeigt das Klettern das Sprung-Bild
   },
+  skins: { 1: { run: [], climb: [] }, 2: { run: [], climb: [] }, 3: { run: [], climb: [] } }, // skin<n>_run_0.. aus assets/
   bat: [batPix(true), batPix(false)],
   snake: [snakePix(0), snakePix(2.2)],
   spider: [spiderPix(true), spiderPix(false)].map((s) => scaleSprite(s, 0.9)), // Tiere sind 10 % kleiner als ursprünglich
@@ -300,46 +301,30 @@ const SPRITES = {
 
 SPRITES.enemy = SPRITES.soldier.run.map((s) => tintFlip(s, "rgba(170,50,40,0.5)")); // vor dem Laden der PNGs, also aus den gemalten Bildern
 
-// Skin des Soldaten: Bild mit der Skin-Farbe multipliziert (kein Pixel-Auslesen, geht deshalb auch bei file://).
+// Bildersatz des gewählten Soldaten. Solange ein Satz nicht komplett geladen ist, gilt der Dschungel-Soldat.
 const Skin = { index: 0 };
-const skinCache = new Map(); // Farbe -> WeakMap(Bild -> eingefärbtes Bild)
-function skinSprite(sprite, index = Skin.index) {
-  const tint = SKINS[index] && SKINS[index].tint;
-  if (!tint) return sprite;
-  let byImage = skinCache.get(tint);
-  if (!byImage) skinCache.set(tint, (byImage = new WeakMap()));
-  let t = byImage.get(sprite);
-  if (!t) {
-    const c = document.createElement("canvas"), g = c.getContext("2d");
-    c.width = sprite.w + 2 * sprite.pad;
-    c.height = sprite.h + 2 * sprite.pad;
-    g.drawImage(sprite.canvas, 0, 0);
-    g.globalCompositeOperation = "multiply";
-    g.fillStyle = tint;
-    g.fillRect(0, 0, c.width, c.height);
-    g.globalCompositeOperation = "destination-in"; // Umriss des Originals wiederherstellen
-    g.drawImage(sprite.canvas, 0, 0);
-    byImage.set(sprite, (t = { ...sprite, canvas: c }));
-  }
-  return t;
+function soldierSet(index = Skin.index) {
+  const s = SPRITES.skins[index];
+  return s && s.run.filter(Boolean).length === 4 && s.jump && s.duck ? s : SPRITES.soldier;
 }
 
 // Fertige Bilder aus assets/ ersetzen die gemalten Figuren. Namen: soldier_run_0..3, soldier_jump, soldier_duck,
 // bat_0/1, snake_0/1, spider_0/1, monkey_0/1, enemy_run_0..3 (.png). ASSET_FILES kommt aus assets/manifest.js.
-const ASSET_RE = /^(soldier_run|soldier_jump|soldier_duck|soldier_climb|bat|snake|spider|monkey|enemy_run|barrel|boss_(?:gorilla|croc|golem|tank|heli|general))(?:_(\d))?\.png$/;
+const ASSET_RE = /^((?:soldier|skin[1-3])_(?:run|jump|duck|climb)|bat|snake|spider|monkey|enemy_run|barrel|boss_(?:gorilla|croc|golem|tank|heli|general))(?:_(\d))?\.png$/;
 (typeof ASSET_FILES !== "undefined" ? ASSET_FILES : []).forEach((file) => {
   const m = ASSET_RE.exec(file);
   if (!m) return;
   const img = new Image();
   img.onload = () => {
     const s = { w: img.naturalWidth, h: img.naturalHeight, canvas: img, pad: 0 }, i = Number(m[2]);
-    if (m[1] === "soldier_run") SPRITES.soldier.run[i] = s;
-    else if (m[1] === "soldier_jump") SPRITES.soldier.jump = s;
-    else if (m[1] === "soldier_duck") SPRITES.soldier.duck = s;
+    const sk = /^(?:soldier|skin(\d))_(run|jump|duck|climb)$/.exec(m[1]);
+    if (sk) {
+      const set = sk[1] ? SPRITES.skins[sk[1]] : SPRITES.soldier;
+      if (sk[2] === "run" || sk[2] === "climb") set[sk[2]][i] = s; else set[sk[2]] = s;
+    }
     else if (m[1] === "enemy_run") SPRITES.enemy[i] = s;
     else if (m[1] === "barrel") SPRITES.barrel = s;
     else if (m[1].startsWith("boss_")) (SPRITES.boss[m[1].slice(5)] ||= [])[i] = s;
-    else if (m[1] === "soldier_climb") SPRITES.soldier.climb[i] = s;
     else SPRITES[m[1]][i] = s;
   };
   img.src = "assets/" + file;
