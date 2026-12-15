@@ -232,9 +232,9 @@ const game = {
   },
 
   // Ein Baumkronen-Abschnitt: Plattform mit Leiter (unten, am Anfang) oder Liane (hängt kurz dahinter).
-  // Länge 780+: auch bei Höchsttempo reicht die Plattform noch, wenn der Aufstieg fertig ist.
+  // Länge 1000+: auch bei Höchsttempo reicht die Plattform noch, wenn der Aufstieg fertig ist.
   spawnSegment(x, opts = {}) {
-    const platform = new Platform(x, 780 + this.rnd() * 220);
+    const platform = new Platform(x, 1000 + this.rnd() * 250);
     const access = opts.access ?? (this.rnd() < 0.5 ? "ladder" : "vine");
     this.platforms.push(platform);
     if (access === "ladder") this.ladders.push(new Ladder(x + 6)); else this.vines.push(new Vine(x + 40));
@@ -289,7 +289,7 @@ const game = {
       const ladder = this.ladders.find((l) => !l.used && rectsOverlap(box, l.grab()));
       if (ladder) { p.startClimb(ladder); this.jumpLock = true; }
     } else if (!p.onGround && p.feet > CFG.CANOPY_Y + 20) {
-      const vine = this.vines.find((v) => !v.used && rectsOverlap(box, v.zone()));
+      const vine = this.vines.find((v) => !v.used && rectsOverlap(box, v.grab()));
       if (vine) p.startClimb(vine);
       else if (this.jumpEdge) { // Sprungtaste in der Luft neu gedrückt: Leiter noch im Flug greifen
         const ladder = this.ladders.find((l) => !l.used && rectsOverlap(box, l.grab()));

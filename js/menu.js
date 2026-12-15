@@ -107,8 +107,32 @@ const Menu = {
     drawText("Maus: zielen, schießen   G oder rechte Maustaste: Granate   P: Pause   Esc: Menü", CFG.W / 2, 334, 12, "#ffffff", "center");
   },
 
+  // Gorilla im Menü: derselbe Boss-Code wie im Spiel, wirft dauerhaft Fässer (flach und hoch im Wechsel), die aus der Karte rollen.
+  // Eigene kleine Spielwelt (demoGame), damit nichts im echten Spiel landet. clip: Karte, außerhalb wird nichts gezeichnet.
+  bossDemo(cx, bottom, maxH, clip) {
+    if (!this.demo) {
+      const b = new Boss("gorilla", 0);
+      b.arrived = true; b.x = 300; b.y = CFG.GROUND_Y - b.h; b.cd = 0.5;
+      this.demo = { boss: b, game: { projectiles: [], rnd: Math.random, player: { x: 120, w: 36, feet: CFG.GROUND_Y } }, t: game.time };
+    }
+    const d = this.demo, b = d.boss, dt = Math.min(0.05, Math.max(0, game.time - d.t));
+    d.t = game.time;
+    b.update(dt, 0, d.game);
+    d.game.projectiles.forEach((p) => p.update(dt));
+    d.game.projectiles = d.game.projectiles.filter((p) => !p.dead);
+    const s = Math.min(1, maxH / b.h, 130 / b.w);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(clip.x + 2, clip.y + 2, clip.w - 4, clip.h - 4); ctx.clip();
+    ctx.translate(Math.round(cx - (b.x + b.w / 2) * s), Math.round(bottom - CFG.GROUND_Y * s));
+    ctx.scale(s, s);
+    b.draw(ctx);
+    d.game.projectiles.forEach((p) => p.draw(ctx));
+    ctx.restore();
+  },
+
   // Boss-Bild, mittig um cx, Unterkante bottom, höchstens maxH hoch (verkleinert, wenn nötig).
-  bossIcon(kind, cx, bottom, maxH) {
+  bossIcon(kind, cx, bottom, maxH, clip) {
+    if (kind === "gorilla") { this.bossDemo(cx, bottom, maxH, clip); return; }
     if (!this.boss || this.boss.type !== kind) this.boss = new Boss(kind, 0);
     const b = this.boss, s = Math.min(1, maxH / b.h, 130 / b.w), w = Math.round(b.w * s), h = Math.round(b.h * s);
     ctx.save();
@@ -146,7 +170,7 @@ const Menu = {
     // Level: ein Boss-Gegner
     cx = b.x + b.w / 2; y = b.y + oyB;
     drawText("LEVEL", cx, y + 14, 26, "#ffffff", "center");
-    this.bossIcon("gorilla", cx, y + 114, 66);
+    this.bossIcon("gorilla", cx, y + 114, 66, { x: b.x, y, w: b.w, h: b.h });
     drawText("3 feste Level mit Bossen,", cx, y + 124, 12, "#cfe0a0", "center");
     drawText("Speedrun auf Bestzeit", cx, y + 139, 12, "#cfe0a0", "center");
     const done = LEVELS.filter((lv, i) => loadBest(game.store, i) !== null).length;
@@ -194,7 +218,7 @@ const Menu = {
       drawText(String(i + 1), r.x + 14, y + 8, 38, hot ? "#ffd23f" : "#ffffff", "left");
       for (let k = 0; k < 3; k++) px(ctx, r.x + r.w - 40 + k * 10, y + 14, 7, 7, k <= i ? "#ffd23f" : "#3d5a44"); // Schwierigkeit
       drawText(lv.name, cx, y + 54, 14, "#ffffff", "center");
-      this.bossIcon(lv.boss.kind, cx, y + 154, 76);
+      this.bossIcon(lv.boss.kind, cx, y + 154, 76, r);
       drawText("Mini-Boss: " + BOSS_DEF[lv.mini.kind].name, cx, y + 160, 10, "#cfe0a0", "center");
       drawText("End-Boss: " + BOSS_DEF[lv.boss.kind].name, cx, y + 173, 10, "#cfe0a0", "center");
       const best = loadBest(game.store, i);

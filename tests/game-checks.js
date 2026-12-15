@@ -148,7 +148,7 @@ window.gameChecks = {
     // Abschnitte (Plattform + Zugang)
     fresh();
     const sl = game.spawnSegment(700, { access: "ladder", bare: true });
-    eq("Abschnitt: Plattform plus Leiter", [sl.platform.x, sl.platform.w >= 780 && sl.platform.w <= 1000, game.platforms.length, game.ladders.length, game.vines.length], [700, true, 1, 1, 0]);
+    eq("Abschnitt: Plattform plus Leiter", [sl.platform.x, sl.platform.w >= 1000 && sl.platform.w <= 1250, game.platforms.length, game.ladders.length, game.vines.length], [700, true, 1, 1, 0]);
     fresh();
     game.spawnSegment(700, { access: "vine", bare: true });
     eq("Abschnitt: Plattform plus Liane", [game.platforms.length, game.ladders.length, game.vines.length], [1, 0, 1]);
@@ -324,10 +324,19 @@ window.gameChecks = {
 
     // Angriffe
     b = placed("gorilla"); steps(1);
+    eq("Gorilla greift an: ein Fass entsteht", game.projectiles.some((p) => p.kind === "barrel"), true);
+    b = placed("gorilla"); b.cd = 99; b.throwBarrel(game, false); steps(1);
     const barrel = game.projectiles.find((p) => p.kind === "barrel");
     const startY = barrel && barrel.y;
     steps(70); // Bogen, Aufprall, Hüpfer, dann rollt es
     eq("Gorilla wirft ein Fass aus den Haenden, es landet, huepft und rollt", [!!barrel, startY < CFG.GROUND_Y - 40, barrel.vx < 0, barrel.dead, barrel.y + barrel.h, barrel.g], [true, true, true, false, CFG.GROUND_Y, 0]);
+    // Hohes Fass: kommt auf Kopfhoehe an, Ducken hilft
+    b = placed("gorilla"); b.cd = 99; game.projectiles = []; game.hearts = 99;
+    b.throwBarrel(game, true);
+    const hb = game.projectiles[0], stand = { x: game.player.x + 10, y: game.player.feet - 56 + 4, w: 20, h: 56 - 6 }, crouch = { x: game.player.x + 10, y: game.player.feet - 44 + 4, w: 20, h: 44 - 6 };
+    let hitStand = false, hitCrouch = false;
+    for (let i = 0; i < 200 && !hb.dead; i++) { hb.update(1 / 60); const r2 = hb.hitbox(); hitStand = hitStand || rectsOverlap(r2, stand); hitCrouch = hitCrouch || rectsOverlap(r2, crouch); }
+    eq("Hohes Fass trifft den Stehenden, aber nicht den Geduckten", [hitStand, hitCrouch], [true, false]);
     b = placed("tank"); steps(1);
     eq("Panzer schiesst eine Granate nach links", game.projectiles.some((p) => p.kind === "shell" && p.vx < 0), true);
     b = placed("golem"); steps(1);

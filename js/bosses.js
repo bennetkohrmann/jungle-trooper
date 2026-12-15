@@ -72,11 +72,21 @@ class Boss {
 
   attack(game) {
     const t = this.type, g = game.projectiles;
-    if (t === "gorilla") g.push(new Projectile(this.x + 4, this.y + this.h * 0.3, -(125 + game.rnd() * 70) * K, -110, 900, "barrel", 16)); // aus den Händen geworfen
+    if (t === "gorilla") this.throwBarrel(game, game.rnd() < 0.5);
     else if (t === "tank") { this.fireT = 0.15; g.push(new Projectile(this.x - 6, CFG.GROUND_Y - 30, -240 * K, 0, 0, "shell", 12)); }
     else if (t === "golem") g.push(lobbedShot({ x: this.x, y: this.y + this.h * 0.2 }, game.player, 1.0, 900, "rock", 12));
     else if (t === "croc") this.dashT = CROC_WIND + CROC_RUN;
     else { this.burst = t === "general" ? 2 + Math.floor(game.rnd() * 2) : 1 + Math.floor(game.rnd() * 3); this.burstT = 0; } // heli, general: Salve mit zufälliger Länge
+  }
+
+  // Fass aus den Händen. Flach: fällt vor dem Spieler auf, hüpft und rollt (springen). Hoch (high): fliegt im Bogen und kommt
+  // genau auf Kopfhöhe des Spielers an (nur ducken hilft). Danach fällt es weiter, hüpft und rollt aus dem Bild.
+  throwBarrel(game, high) {
+    const x = this.x + 4, y = this.y + this.h * 0.3;
+    if (!high) { game.projectiles.push(new Projectile(x, y, -(125 + game.rnd() * 70) * K, -110, 900, "barrel", 16)); return; }
+    const p = game.player, T = 1.5, g = 100, dt = 1 / 60;
+    const tx = p.x + p.w / 2 - 8, ty = p.feet - 64; // Oberkante 64 px über den Füßen: Box 16 hoch, Mitte auf Kopfhöhe
+    game.projectiles.push(new Projectile(x, y, (tx - x) / T, (ty - y - 0.5 * g * T * T - 0.5 * g * dt * T) / T, g, "barrel", 16));
   }
 
   shootAt(game) {
