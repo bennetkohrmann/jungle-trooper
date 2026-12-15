@@ -107,12 +107,12 @@ const Menu = {
     drawText("Maus: zielen, schießen   G oder rechte Maustaste: Granate   P: Pause   Esc: Menü", CFG.W / 2, 334, 12, "#ffffff", "center");
   },
 
-  // Gorilla im Menü: derselbe Boss-Code wie im Spiel, wirft dauerhaft Fässer (flach und hoch im Wechsel), die aus der Karte rollen.
+  // Gorilla im Menü: derselbe Boss-Code wie im Spiel (Ausholen, Wurf-Bild), aber die Fässer rollen nur am Boden aus der Karte.
   // Eigene kleine Spielwelt (demoGame), damit nichts im echten Spiel landet. clip: Karte, außerhalb wird nichts gezeichnet.
   bossDemo(cx, bottom, maxH, clip) {
     if (!this.demo) {
       const b = new Boss("gorilla", 0);
-      b.arrived = true; b.x = 300; b.y = CFG.GROUND_Y - b.h; b.cd = 0.5;
+      b.arrived = true; b.rollOnly = true; b.x = 300; b.y = CFG.GROUND_Y - b.h; b.cd = 0.5;
       this.demo = { boss: b, game: { projectiles: [], rnd: Math.random, player: { x: 120, w: 36, feet: CFG.GROUND_Y } }, t: game.time };
     }
     const d = this.demo, b = d.boss, dt = Math.min(0.05, Math.max(0, game.time - d.t));
@@ -162,7 +162,6 @@ const Menu = {
     let cx = a.x + a.w / 2, y = a.y + oyA;
     drawText("ENDLOS", cx, y + 14, 26, "#ffffff", "center");
     const run = SPRITES.soldier.run, s = skinSprite(run[Math.floor(game.time / 0.1) % run.length]);
-    for (let i = 0; i < 3; i++) px(ctx, cx - 62 + i * 5, y + 62 + i * 14, 22 - i * 4, 2, "#8fb98f");
     drawSprite(ctx, s, cx - s.w / 2, y + 46, false);
     drawText("Immer schneller, immer mehr", cx, y + 124, 12, "#cfe0a0", "center");
     drawText("Gegner. Jage den Rekord!", cx, y + 139, 12, "#cfe0a0", "center");

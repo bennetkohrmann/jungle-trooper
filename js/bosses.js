@@ -83,6 +83,12 @@ class Boss {
   // genau auf Kopfhöhe des Spielers an (nur ducken hilft). Danach fällt es weiter, hüpft und rollt aus dem Bild.
   throwBarrel(game, high) {
     const x = this.x + 4, y = this.y + this.h * 0.3;
+    if (this.rollOnly) { // Menü: Fass rollt einfach am Boden los
+      const b = new Projectile(x, CFG.GROUND_Y - 16, -200 * K, 0, 0, "barrel", 16);
+      b.bounced = true;
+      game.projectiles.push(b);
+      return;
+    }
     if (!high) { game.projectiles.push(new Projectile(x, y, -(125 + game.rnd() * 70) * K, -110, 900, "barrel", 16)); return; }
     const p = game.player, T = 1.5, g = 100, dt = 1 / 60;
     const tx = p.x + p.w / 2 - 8, ty = p.feet - 64; // Oberkante 64 px über den Füßen: Box 16 hoch, Mitte auf Kopfhöhe
