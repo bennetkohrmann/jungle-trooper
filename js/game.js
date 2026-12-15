@@ -8,9 +8,10 @@ ctx.imageSmoothingEnabled = false;
 const textCanvas = document.getElementById("text");
 const tctx = textCanvas.getContext("2d");
 let textQueue = [];
+let textDX = 0; // Verschiebung nach rechts, solange das (640 breite) Menü gezeichnet wird
 
 function drawText(str, x, y, size, color, align) {
-  textQueue.push([str, x, y, size, color, align || "left"]);
+  textQueue.push([str, x + textDX, y, size, color, align || "left"]);
 }
 
 function flushText() {
@@ -451,17 +452,18 @@ const game = {
 
   // Aussehen wie in der ersten Fassung, nur mit K auf das größere Bild umgerechnet.
   drawHud() {
-    const right = CFG.W - (TouchUI.on ? 56 : 10); // am Handy sitzt oben rechts der Pause-Knopf
+    // Am Handy: Abstand zu den runden Ecken, Punkte rutschen unter den Pause-Knopf.
+    const pad = TouchUI.on ? 24 : 0, right = CFG.W - 10 - pad, top = TouchUI.on ? 28 : 0;
     for (let i = 0; i < CFG.HEARTS; i++) {
       ctx.globalAlpha = i < this.hearts ? 1 : 0.3; // verlorene Herzen blass
-      drawSprite(ctx, SPRITES.heart, 10 + i * 24, 10, false, 2);
+      drawSprite(ctx, SPRITES.heart, 10 + pad + i * 24, 10, false, 2);
     }
     ctx.globalAlpha = 1;
     // Ladeanzeige: füllt sich bis zum nächsten möglichen Schuss, bei bereit hell.
     const ready = this.fireCd <= 0;
-    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(10, 34, 66, 6);
-    ctx.fillStyle = ready ? "#e6e9ec" : "#7d848b"; ctx.fillRect(11, 35, Math.round(64 * (1 - this.fireCd / CFG.FIRE_COOLDOWN)), 4);
-    if (this.grenades > 0) drawText("GRANATEN " + this.grenades + (TouchUI.on ? "" : "  [G]"), 10, 46, 12, "#cfe0a0", "left");
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(10 + pad, 34, 66, 6);
+    ctx.fillStyle = ready ? "#e6e9ec" : "#7d848b"; ctx.fillRect(11 + pad, 35, Math.round(64 * (1 - this.fireCd / CFG.FIRE_COOLDOWN)), 4);
+    if (this.grenades > 0) drawText("GRANATEN " + this.grenades + (TouchUI.on ? "" : "  [G]"), 10 + pad, 46, 12, "#cfe0a0", "left");
     if (this.boss) { // Lebensleiste des Bosses
       const b = this.boss, bw = 200, bx = (CFG.W - bw) / 2;
       ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(bx - 1, 9, bw + 2, 10);
@@ -477,11 +479,11 @@ const game = {
       drawText(this.bubble.text, bx + 6, by + 4, 12, "#14141e", "left");
     }
     if (this.level) {
-      drawText("LEVEL " + (this.levelIndex + 1) + "  " + formatTime(this.levelTime), right, 8, 16, "#ffffff", "right");
-      if (this.levelBest !== null) drawText("BESTZEIT " + formatTime(this.levelBest), right, 27, 12, "#ffd23f", "right");
+      drawText("LEVEL " + (this.levelIndex + 1) + "  " + formatTime(this.levelTime), right, 8 + top, 16, "#ffffff", "right");
+      if (this.levelBest !== null) drawText("BESTZEIT " + formatTime(this.levelBest), right, 27 + top, 12, "#ffd23f", "right");
     } else {
-      drawText("PUNKTE " + this.score, right, 8, 16, "#ffffff", "right");
-      drawText("REKORD " + this.highscore, right, 27, 12, "#ffd23f", "right");
+      drawText("PUNKTE " + this.score, right, 8 + top, 16, "#ffffff", "right");
+      drawText("REKORD " + this.highscore, right, 27 + top, 12, "#ffd23f", "right");
     }
   },
 

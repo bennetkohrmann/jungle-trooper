@@ -112,11 +112,11 @@ const Menu = {
 
   controls() {
     if (TouchUI.on) {
-      drawText("Links: springen und Granate   Rechts: ducken   Tippen aufs Bild: schießen", CFG.W / 2, 322, 12, "#ffffff", "center");
+      drawText("Links: springen und Granate   Rechts: ducken   Tippen aufs Bild: schießen", 320, 322, 12, "#ffffff", "center");
       return;
     }
-    drawText("Springen/Klettern: Leertaste, W, Pfeil hoch oder 8   Ducken: S, Pfeil runter, 2 oder 5", CFG.W / 2, 316, 12, "#ffffff", "center");
-    drawText("Maus: zielen, schießen   G oder rechte Maustaste: Granate   P: Pause   Esc: Menü", CFG.W / 2, 334, 12, "#ffffff", "center");
+    drawText("Springen/Klettern: Leertaste, W, Pfeil hoch oder 8   Ducken: S, Pfeil runter, 2 oder 5", 320, 316, 12, "#ffffff", "center");
+    drawText("Maus: zielen, schießen   G oder rechte Maustaste: Granate   P: Pause   Esc: Menü", 320, 334, 12, "#ffffff", "center");
   },
 
   // Gorilla im Menü: derselbe Boss-Code wie im Spiel (Ausholen, Wurf-Bild), aber die Fässer rollen nur am Boden aus der Karte.
@@ -155,7 +155,19 @@ const Menu = {
     ctx.restore();
   },
 
+  // Die Menüseiten sind 640 breit entworfen und stehen auf breiteren Bildern mittig.
+  offset() { return Math.round((CFG.W - 640) / 2); },
+
   draw() {
+    ctx.save();
+    ctx.translate(this.offset(), 0);
+    textDX = this.offset();
+    this.drawScreen();
+    textDX = 0;
+    ctx.restore();
+  },
+
+  drawScreen() {
     if (this.screen === "home") this.drawHome();
     else if (this.screen === "skins") this.drawSkins();
     else if (this.screen === "settings") this.drawSettings();
@@ -164,9 +176,9 @@ const Menu = {
   },
 
   drawHome() {
-    ctx.fillStyle = "rgba(6,12,9,0.5)"; ctx.fillRect(0, 0, CFG.W, CFG.H); // Hintergrund steht still
-    drawText("JUNGLE TROOPER", CFG.W / 2, 30, 46, "#ffd23f", "center");
-    drawText("Wähle deinen Modus", CFG.W / 2, 86, 14, "#cfe0a0", "center");
+    ctx.fillStyle = "rgba(6,12,9,0.5)"; ctx.fillRect(-this.offset(), 0, CFG.W, CFG.H); // Hintergrund steht still
+    drawText("JUNGLE TROOPER", 320, 30, 46, "#ffd23f", "center");
+    drawText("Wähle deinen Modus", 320, 86, 14, "#cfe0a0", "center");
     const [a, b] = this.rects();
     const hotA = this.hot("endless"), hotB = this.hot("levels"), oyA = hotA ? -4 : 0, oyB = hotB ? -4 : 0;
     this.panel(a.x, a.y + oyA, a.w, a.h, hotA);
@@ -189,11 +201,11 @@ const Menu = {
     drawText("Geschafft: " + done + " von " + LEVELS.length, cx, y + 158, 12, "#ffd23f", "center");
     this.button(this.rects()[2], TouchUI.on ? "SOLDAT" : "SOLDAT [S]", this.hot("skins"));
     this.button(this.rects()[3], "EINSTELLUNGEN", this.hot("settings"));
-    drawText(TouchUI.on ? "Tippen: öffnen" : "Pfeiltasten: wählen      Enter, Leertaste oder Klick: öffnen", CFG.W / 2, 328, 12, "#ffffff", "center");
+    drawText(TouchUI.on ? "Tippen: öffnen" : "Pfeiltasten: wählen      Enter, Leertaste oder Klick: öffnen", 320, 328, 12, "#ffffff", "center");
   },
 
   drawSettings() {
-    drawText("EINSTELLUNGEN", CFG.W / 2, 40, 30, "#ffd23f", "center");
+    drawText("EINSTELLUNGEN", 320, 40, 30, "#ffd23f", "center");
     this.SWITCHES.forEach(([id, label], i) => {
       const r = this.rects()[i + 1];
       this.panel(r.x, r.y, r.w, r.h, this.hot(id));
@@ -201,12 +213,12 @@ const Menu = {
       drawText(Sound[id] ? "AN" : "AUS", r.x + r.w - 18, r.y + 14, 16, Sound[id] ? "#8fe08f" : "#8a9a8e", "right");
     });
     this.backButton();
-    drawText(TouchUI.on ? "Tippen: an oder aus" : "Klick oder Pfeiltasten + Enter: an oder aus      Esc: zurück", CFG.W / 2, 328, 11, "#ffffff", "center");
+    drawText(TouchUI.on ? "Tippen: an oder aus" : "Klick oder Pfeiltasten + Enter: an oder aus      Esc: zurück", 320, 328, 11, "#ffffff", "center");
   },
 
   drawSkins() {
-    drawText("SOLDAT WÄHLEN", CFG.W / 2, 28, 30, "#ffd23f", "center");
-    drawText("Neue Soldaten schaltest du im Endlos-Modus mit dem Highscore frei. Dein Rekord: " + game.highscore, CFG.W / 2, 64, 11, "#cfe0a0", "center");
+    drawText("SOLDAT WÄHLEN", 320, 28, 30, "#ffd23f", "center");
+    drawText("Neue Soldaten schaltest du im Endlos-Modus mit dem Highscore frei. Dein Rekord: " + game.highscore, 320, 64, 11, "#cfe0a0", "center");
     SKINS.forEach((sk, i) => {
       const r = this.rects()[i + 1], hot = this.hot(r.id), open = skinUnlocked(i, game.highscore), y = r.y + (hot ? -4 : 0), cx = r.x + r.w / 2;
       this.panel(r.x, y, r.w, r.h, hot);
@@ -220,23 +232,23 @@ const Menu = {
       drawText(open ? (i === Skin.index ? "AKTIV" : "Klick: wählen") : "Rekord " + sk.need, cx, y + 178, 12, open ? (i === Skin.index ? "#8fe08f" : "#cfe0a0") : "#ffd23f", "center");
     });
     this.backButton();
-    drawText(TouchUI.on ? "Tippen: wählen" : "Klick oder 1 bis 4: wählen      Pfeiltasten + Enter      Esc: zurück", CFG.W / 2, 328, 11, "#ffffff", "center");
+    drawText(TouchUI.on ? "Tippen: wählen" : "Klick oder 1 bis 4: wählen      Pfeiltasten + Enter      Esc: zurück", 320, 328, 11, "#ffffff", "center");
   },
 
   drawEndless() {
-    drawText("ENDLOS-MODUS", CFG.W / 2, 34, 34, "#ffd23f", "center");
+    drawText("ENDLOS-MODUS", 320, 34, 34, "#ffd23f", "center");
     this.panel(170, 96, 300, 150, false);
-    drawText("Immer schneller, immer mehr Gegner.", CFG.W / 2, 110, 13, "#ffffff", "center");
-    drawText("Wie weit kommst du?", CFG.W / 2, 130, 13, "#cfe0a0", "center");
-    if (game.highscore > 0) drawText("Rekord: " + game.highscore, CFG.W / 2, 156, 15, "#ffd23f", "center");
+    drawText("Immer schneller, immer mehr Gegner.", 320, 110, 13, "#ffffff", "center");
+    drawText("Wie weit kommst du?", 320, 130, 13, "#cfe0a0", "center");
+    if (game.highscore > 0) drawText("Rekord: " + game.highscore, 320, 156, 15, "#ffd23f", "center");
     this.button(this.rects()[1], "LEERTASTE: START", this.hot("start"));
     this.backButton();
     this.controls();
   },
 
   drawLevels() {
-    drawText("LEVEL WÄHLEN", CFG.W / 2, 28, 30, "#ffd23f", "center");
-    drawText("Speedrun: so schnell wie möglich bis zum End-Boss", CFG.W / 2, 64, 12, "#cfe0a0", "center");
+    drawText("LEVEL WÄHLEN", 320, 28, 30, "#ffd23f", "center");
+    drawText("Speedrun: so schnell wie möglich bis zum End-Boss", 320, 64, 12, "#cfe0a0", "center");
     LEVELS.forEach((lv, i) => {
       const r = this.rects()[i + 1], hot = this.hot(r.id), y = r.y + (hot ? -4 : 0), cx = r.x + r.w / 2;
       this.panel(r.x, y, r.w, r.h, hot);
@@ -250,14 +262,14 @@ const Menu = {
       drawText(best === null ? "Noch keine Zeit" : "Bestzeit " + formatTime(best), cx, y + 187, 11, best === null ? "#8a9a8e" : "#ffd23f", "center");
     });
     this.backButton();
-    drawText(TouchUI.on ? "Tippen: Level starten" : "Klick oder 1, 2, 3: Level starten      Pfeiltasten + Enter: wählen      Esc: zurück", CFG.W / 2, 328, 11, "#ffffff", "center");
+    drawText(TouchUI.on ? "Tippen: Level starten" : "Klick oder 1, 2, 3: Level starten      Pfeiltasten + Enter: wählen      Esc: zurück", 320, 328, 11, "#ffffff", "center");
   },
 };
 
 (() => {
   const canvas = document.getElementById("screen");
   Menu.canvas = canvas;
-  const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) * CFG.W) / r.width, y: ((e.clientY - r.top) * CFG.H) / r.height }; };
+  const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) * CFG.W) / r.width - Menu.offset(), y: ((e.clientY - r.top) * CFG.H) / r.height }; };
   const hit = (e) => { const p = at(e); return Menu.rects().find((r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h); };
   canvas.addEventListener("mousemove", (e) => {
     if (game.state !== "menu") { canvas.style.cursor = ""; return; }

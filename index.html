@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jungle Trooper</title>
 <meta name="description" content="Pixel-Art Jump'n'Run im Browser: Dschungel, Bosse, Speedrun-Level und Endlos-Modus. Reines JavaScript mit Canvas.">
 <link rel="icon" href="assets/icon.ico?v=3">
@@ -22,6 +22,9 @@
   #touch { position: fixed; inset: 0; pointer-events: none; }
   #touch button { position: absolute; pointer-events: auto; aspect-ratio: 1; padding: 0; border-radius: 50%; border: 2px solid rgba(225,225,225,0.45); background: rgba(140,140,140,0.35); color: rgba(255,255,255,0.9); font: bold 3.2vmin "Courier New", monospace; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; display: none; }
   #touch button:active { background: rgba(185,185,185,0.55); }
+  #touch button.flat { aspect-ratio: auto; width: calc(var(--s) * 114); height: calc(var(--s) * 24); border-radius: 0; border: calc(var(--s) * 2) solid #6f9a78; background: #2a5a2e; color: #fff; font-size: calc(var(--s) * 15); text-shadow: calc(var(--s)) calc(var(--s)) #14141e; }
+  #touch button.flat:active { background: #3f8a3a; border-color: #ffd23f; }
+  #touch button.flat::after { content: ""; position: absolute; inset: -10px; } /* größere Trefferfläche als das Bild */
   #rotate { display: none; position: fixed; inset: 0; background: #000; color: #ffd23f; font: bold 20px "Courier New", monospace; align-items: center; justify-content: center; text-align: center; z-index: 10; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
   #text { position: absolute; image-rendering: auto; background: none; pointer-events: none; }
@@ -38,15 +41,17 @@
 (() => {
   const canvas = document.getElementById("screen");
   const fit = () => {
-    const f = Math.min(innerWidth / 640, innerHeight / 360);
+    const W = canvas.width, f = Math.min(innerWidth / W, innerHeight / 360); // W ist am Handy breiter (js/config.js)
     // Ab Faktor 1,5 wird auf halbe Schritte gerundet (1,5 / 2 / 2,5 ...), das nutzt kleine Fenster besser aus.
-    const s = f >= 1 ? Math.max(1, Math.floor(f * 2) / 2) : f;
-    canvas.style.width = 640 * s + "px";
+    const s = f >= 1 && !(window.CFG_TOUCH) ? Math.max(1, Math.floor(f * 2) / 2) : f; // am Handy zählt groß mehr als ganze Pixel
+    canvas.style.width = W * s + "px";
     canvas.style.height = 360 * s + "px";
     const t = document.getElementById("text"), r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     t.style.left = r.left + "px"; t.style.top = r.top + "px"; // Schriftebene deckt das Spielfeld genau ab
     t.style.width = r.width + "px"; t.style.height = r.height + "px";
-    t.width = Math.max(640, Math.round(r.width * dpr)); t.height = Math.round((t.width * 360) / 640);
+    t.width = Math.max(W, Math.round(r.width * dpr)); t.height = Math.round((t.width * 360) / W);
+    const css = document.getElementById("touch").style; // Maße des Spielfelds für die Knöpfe, die wie im Spiel aussehen
+    css.setProperty("--s", s + "px"); css.setProperty("--cx", r.left + "px"); css.setProperty("--cy", r.top + "px");
   };
   addEventListener("resize", fit);
   addEventListener("fullscreenchange", () => setTimeout(fit, 50));

@@ -8,3 +8,15 @@ const CFG = {
   FIRE_COOLDOWN: 1, BULLET_SPEED: 420 * K,
   HEARTS: 3, INVULN: 1.2, MAX_DT: 0.05,
 };
+
+// Am Handy wird das Bild so breit wie der Bildschirm (Höhe bleibt 360), damit es ohne schwarze Ränder Vollbild ist.
+if (typeof document !== "undefined" && document.getElementById("screen")) {
+  CFG.TOUCH = matchMedia("(pointer: coarse)").matches || /[?&]touch=1/.test(location.search);
+  if (CFG.TOUCH) {
+    const [a, b] = innerWidth > innerHeight ? [innerWidth, innerHeight] : [Math.max(screen.width, screen.height), Math.min(screen.width, screen.height)];
+    CFG.W = Math.min(880, Math.max(640, Math.round((CFG.H * a) / b)));
+    document.getElementById("screen").width = CFG.W;
+    window.CFG_TOUCH = true;
+    dispatchEvent(new Event("resize")); // Skalierung aus index.html neu rechnen
+  }
+}

@@ -19,11 +19,12 @@ const TouchUI = {
       box.append(b);
       this.buttons[id] = b;
     };
-    make("jump", "SPRUNG", { left: "6px", bottom: "6vh", width: "22vmin" }, "touchJump", () => { Input.tap = true; });
-    make("duck", "DUCKEN", { right: "6px", bottom: "6vh", width: "22vmin" }, "touchDuck");
-    make("grenade", "GRANATE", { left: "calc(6px + 2vmin)", bottom: "calc(9vh + 22vmin)", width: "18vmin", fontSize: "2.6vmin" }, null, () => game.throwGrenade());
-    make("pause", "II", { right: "6px", top: "6px", width: "11vmin" }, null, () => togglePause());
-    make("menu", "MENÜ", { left: "calc(50% - 12vmin)", top: "60%", width: "24vmin", aspectRatio: "2.4", borderRadius: "99px" }, null, () => leaveToMenu());
+    make("jump", "SPRUNG", { left: "14px", bottom: "6vh", width: "16vmin", fontSize: "2.4vmin" }, "touchJump", () => { Input.tap = true; });
+    make("duck", "DUCKEN", { right: "14px", bottom: "6vh", width: "16vmin", fontSize: "2.4vmin" }, "touchDuck");
+    make("grenade", "GRANATE", { left: "calc(14px + 1.5vmin)", bottom: "calc(9vh + 16vmin)", width: "13vmin", fontSize: "2vmin" }, null, () => game.throwGrenade());
+    make("pause", "PAUSE", { right: "calc(var(--cx) + var(--s) * 24)", top: "calc(var(--cy) + var(--s) * 6)" }, null, () => togglePause());
+    make("menu", "MENÜ", { left: "calc(50% - var(--s) * 57)", top: "60%" }, null, () => leaveToMenu());
+    for (const id of ["pause", "menu"]) this.buttons[id].classList.add("flat");
   },
 
   // Welche Knöpfe sichtbar sind, hängt vom Spielzustand ab. Wird bei jedem Bild aufgerufen, ändert das DOM aber nur bei Wechsel.
@@ -33,7 +34,7 @@ const TouchUI = {
     const playing = state === "playing", paused = state === "paused";
     const vis = { jump: playing, duck: playing, grenade: playing, pause: playing || paused, menu: paused };
     for (const [id, b] of Object.entries(this.buttons)) b.style.display = vis[id] ? "block" : "none";
-    if (this.buttons.pause) this.buttons.pause.textContent = paused ? "▶" : "II";
+    if (this.buttons.pause) this.buttons.pause.textContent = paused ? "WEITER" : "PAUSE";
     if (!playing) { Input.touchJump = Input.touchDuck = false; Input.sync(); } // Finger weg, falls der Zustand wechselt
   },
 };

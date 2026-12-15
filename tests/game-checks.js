@@ -611,7 +611,17 @@ window.gameChecks = {
     game.start(); game.hearts = 99; game.draw();
     eq("Springen links, Ducken rechts", [rc("jump").right < innerWidth / 2, rc("duck").left > innerWidth / 2], [true, true]);
     eq("Granate links ueber Springen", [rc("grenade").right < innerWidth / 2, rc("grenade").bottom <= rc("jump").top], [true, true]);
-    eq("Pause klein oben rechts", [rc("pause").top < 20, innerWidth - rc("pause").right < 20, rc("pause").width < rc("jump").width * 0.7], [true, true, true]);
+    const cr = canvasEl.getBoundingClientRect();
+    eq("Bild fuellt den ganzen Bildschirm (Fenster quer oeffnen)", [Math.abs(cr.width - innerWidth) < 4, Math.abs(cr.height - innerHeight) < 4], [true, true]);
+    eq("Knoepfe klein", [rc("jump").width <= 0.17 * innerHeight, rc("duck").width <= 0.17 * innerHeight, rc("grenade").width <= 0.14 * innerHeight], [true, true, true]);
+    const ps = getComputedStyle(b.pause);
+    eq("Pause sieht aus wie der Soldat-Knopf", [ps.backgroundColor, ps.borderTopColor, ps.borderRadius, b.pause.textContent], ["rgb(42, 90, 46)", "rgb(111, 154, 120)", "0px", "PAUSE"]);
+    eq("Pause oben rechts", [rc("pause").top < 0.15 * innerHeight, innerWidth - rc("pause").right < 0.15 * innerWidth], [true, true]);
+    game.toMenu("home"); game.draw();
+    const sr = Menu.rects().find((x) => x.id === "settings"), k = cr.width / CFG.W;
+    canvasEl.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: cr.left + (Menu.offset() + sr.x + sr.w / 2) * k, clientY: cr.top + (sr.y + sr.h / 2) * k }));
+    eq("Menue ist mittig, Antippen trifft die Knoepfe", [Menu.offset() > 0, Menu.screen], [true, "settings"]);
+    game.start(); game.hearts = 99; game.draw();
     eq("Knoepfe grau", getComputedStyle(b.jump).backgroundColor, "rgba(140, 140, 140, 0.35)");
     pe(b.jump, "pointerdown"); pe(b.jump, "pointerup"); game.step(1 / 60);
     eq("Ganz kurzer Tipp zwischen zwei Bildern springt", [game.player.onGround, game.player.vy < 0], [false, true]);
