@@ -99,6 +99,16 @@ const game = {
     this.say("Locked and loaded!");
   },
 
+  // Zurück ins Menü (screen: home | endless | levels): Spielstand aufräumen, damit nichts Altes im Hintergrund hängt.
+  toMenu(screen) {
+    this.state = "menu";
+    for (const k of ["enemies", "bullets", "platforms", "ladders", "vines", "projectiles", "pickups", "effects"]) this[k] = [];
+    this.boss = null;
+    this.bubble = null;
+    this.player.reset();
+    Menu.go(screen);
+  },
+
   // Soldaten-Spruch: Sprechblase plus Stimme, höchstens einer alle 8 s. Gibt zurück, ob er gesagt wurde.
   say(text) {
     if (!speechAllowed(this.time, this.lastSpeech)) return false;
@@ -370,6 +380,12 @@ const game = {
   },
 
   draw() {
+    if (this.state === "menu" && Menu.screen === "home") { // Hauptseite: Hintergrund steht still
+      drawWorld(ctx, 900);
+      drawFront(ctx, 900);
+      Menu.draw();
+      return;
+    }
     drawWorld(ctx, this.state === "menu" ? this.time * 40 : this.distance);
     this.vines.forEach((o) => o.draw(ctx));
     this.platforms.forEach((p) => p.draw(ctx));
@@ -389,7 +405,7 @@ const game = {
     }
     this.bullets.forEach((b) => b.draw(ctx));
     drawFront(ctx, this.state === "menu" ? this.time * 40 : this.distance);
-    if (this.state === "menu") this.drawMenu();
+    if (this.state === "menu") Menu.draw();
     else this.drawHud();
     if (this.state === "paused") drawText("PAUSE", CFG.W / 2, 147, 32, "#ffffff", "center");
     if (this.state === "gameover") this.drawGameOver();
@@ -432,18 +448,6 @@ const game = {
     }
   },
 
-  drawMenu() {
-    drawText("JUNGLE TROOPER", CFG.W / 2, 62, 40, "#ffd23f", "center");
-    if (Math.floor(this.time * 2) % 2 === 0) drawText("Leertaste: Endlos-Modus", CFG.W / 2, 112, 18, "#ffffff", "center");
-    if (this.highscore > 0) drawText("Rekord: " + this.highscore, CFG.W / 2, 136, 13, "#ffd23f", "center");
-    LEVELS.forEach((lv, i) => { // Level-Modus: Taste 1, 2, 3
-      const best = loadBest(this.store, i);
-      drawText((i + 1) + "  " + lv.name + (best === null ? "" : "   Bestzeit " + formatTime(best)), CFG.W / 2, 170 + i * 24, 16, "#cfe0a0", "center");
-    });
-    drawText("Springen/Klettern: Leertaste, W, Pfeil hoch oder 8   Ducken: S, Pfeil runter, 2 oder 5", CFG.W / 2, 316, 12, "#ffffff", "center");
-    drawText("Maus: zielen, schießen   G oder rechte Maustaste: Granate   P: Pause   Esc: Menü", CFG.W / 2, 334, 12, "#ffffff", "center");
-  },
-
   drawGameOver() {
     ctx.fillStyle = "rgba(10,10,20,0.55)";
     ctx.fillRect(0, 0, CFG.W, CFG.H);
@@ -475,10 +479,9 @@ addEventListener("keydown", (e) => {
   if (e.repeat) return;
   const k = e.key.toLowerCase();
   const over = (game.state === "gameover" || game.state === "levelclear") && game.time - game.overAt > 0.8; // kurze Sperre, damit wildes Springen nicht sofort neu startet
-  if (game.state === "menu" && (k === " " || k === "e")) game.start();
-  else if (game.state === "menu" && /^[1-9]$/.test(k) && LEVELS[Number(k) - 1]) game.start("level", Number(k) - 1);
-  else if (over && k === " ") { if (game.state === "gameover") game.start(game.mode, game.levelIndex); else game.state = "menu"; }
-  if (k === "escape" && (game.state === "paused" || over)) game.state = "menu";
+  if (game.state === "menu") Menu.key(k);
+  else if (over && k === " ") { if (game.state === "gameover") game.start(game.mode, game.levelIndex); else game.toMenu("levels"); }
+  if (k === "escape" && (game.state === "paused" || over)) game.toMenu(game.mode === "level" ? "levels" : "endless");
   if (k === "g") game.throwGrenade();
   if (k === "m" && SOUND_ON) Sound.toggleMute();
   if (k === "p") {

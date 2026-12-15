@@ -1,0 +1,178 @@
+// Startseiten: Hauptseite (Endlos oder Level), Endlos-Seite, Levelwahl. Bedienung mit Tastatur und Maus.
+// Alle Felder sind Rechtecke aus rects(); dieselben Rechtecke zeichnen die Seite und fangen Klicks ab.
+const Menu = {
+  screen: "home", // home | endless | levels
+  sel: 0, // Fokus per Tastatur: home 0 = Endlos, 1 = Level; levels 0..2
+  hover: null, // Feld unter der Maus
+  canvas: null,
+  boss: null, // Gorilla als Bild auf der Level-Karte
+
+  rects() {
+    if (this.screen === "home") return [{ id: "endless", x: 40, y: 118, w: 270, h: 196 }, { id: "levels", x: 330, y: 118, w: 270, h: 196 }];
+    const back = { id: "back", x: 10, y: 10, w: 96, h: 22 };
+    if (this.screen === "endless") return [back, { id: "start", x: 220, y: 192, w: 200, h: 34 }];
+    return [back, ...LEVELS.map((lv, i) => ({ id: "l" + i, x: 20 + i * 205, y: 90, w: 190, h: 204 }))];
+  },
+
+  focusId() {
+    if (this.screen === "home") return ["endless", "levels"][this.sel];
+    return this.screen === "endless" ? "start" : "l" + this.sel;
+  },
+
+  hot(id) { return this.hover === id || this.focusId() === id; },
+
+  // Maus über einem Feld: Tastatur-Fokus wandert mit.
+  focus(id) {
+    if (this.screen === "home" && (id === "endless" || id === "levels")) this.sel = id === "endless" ? 0 : 1;
+    else if (this.screen === "levels" && id[0] === "l") this.sel = Number(id.slice(1));
+  },
+
+  go(screen) {
+    this.screen = screen;
+    this.hover = null;
+    if (screen === "levels") this.sel = Math.min(game.levelIndex, LEVELS.length - 1);
+    if (screen === "home") this.sel = game.mode === "level" ? 1 : 0;
+  },
+
+  activate(id) {
+    if (id === "endless" || id === "levels") this.go(id);
+    else if (id === "back") this.go("home");
+    else {
+      if (this.canvas) this.canvas.style.cursor = "";
+      if (id === "start") game.start(); else game.start("level", Number(id.slice(1)));
+    }
+  },
+
+  key(k) {
+    const left = k === "arrowleft" || k === "a", right = k === "arrowright" || k === "d";
+    const up = k === "arrowup" || k === "w", down = k === "arrowdown" || k === "s", ok = k === " " || k === "enter";
+    if (this.screen === "home") {
+      if (left) this.sel = 0; else if (right) this.sel = 1; else if (ok) this.activate(this.focusId());
+    } else if (this.screen === "endless") {
+      if (ok || k === "e") this.activate("start"); else if (k === "escape") this.go("home");
+    } else {
+      const n = LEVELS.length;
+      if (left || up) this.sel = (this.sel + n - 1) % n;
+      else if (right || down) this.sel = (this.sel + 1) % n;
+      else if (ok) this.activate(this.focusId());
+      else if (/^[1-9]$/.test(k) && LEVELS[Number(k) - 1]) this.activate("l" + (Number(k) - 1));
+      else if (k === "escape") this.go("home");
+    }
+  },
+
+  // ---- Zeichnen ----
+
+  panel(x, y, w, h, hot) {
+    ctx.fillStyle = "rgba(8,24,14,0.86)"; ctx.fillRect(x, y, w, h);
+    if (hot) { ctx.fillStyle = "rgba(255,210,63,0.09)"; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); }
+    ctx.fillStyle = hot ? "#ffd23f" : "#3d5a44";
+    ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y + h - 2, w, 2); ctx.fillRect(x, y, 2, h); ctx.fillRect(x + w - 2, y, 2, h);
+    ctx.fillStyle = hot ? "#fff3b0" : "#6f9a78"; // helle Ecken
+    for (const [cx, cy] of [[x, y], [x + w - 5, y], [x, y + h - 5], [x + w - 5, y + h - 5]]) ctx.fillRect(cx, cy, 5, 5);
+  },
+
+  button(r, label, hot) {
+    ctx.fillStyle = hot ? "#3f8a3a" : "#2a5a2e"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = hot ? "#ffd23f" : "#6f9a78";
+    ctx.fillRect(r.x, r.y, r.w, 2); ctx.fillRect(r.x, r.y + r.h - 2, r.w, 2); ctx.fillRect(r.x, r.y, 2, r.h); ctx.fillRect(r.x + r.w - 2, r.y, 2, r.h);
+    drawText(label, r.x + r.w / 2, r.y + r.h / 2 - 8, 15, "#ffffff", "center");
+  },
+
+  backButton() { this.button(this.rects()[0], "< ZURÜCK", this.hot("back")); },
+
+  controls() {
+    drawText("Springen/Klettern: Leertaste, W, Pfeil hoch oder 8   Ducken: S, Pfeil runter, 2 oder 5", CFG.W / 2, 316, 12, "#ffffff", "center");
+    drawText("Maus: zielen, schießen   G oder rechte Maustaste: Granate   P: Pause   Esc: Menü", CFG.W / 2, 334, 12, "#ffffff", "center");
+  },
+
+  bossIcon(kind, cx, y) {
+    if (!this.boss || this.boss.type !== kind) this.boss = new Boss(kind, 0);
+    this.boss.x = Math.round(cx - this.boss.w / 2);
+    this.boss.y = y;
+    this.boss.draw(ctx);
+  },
+
+  draw() {
+    if (this.screen === "home") this.drawHome();
+    else if (this.screen === "endless") this.drawEndless();
+    else this.drawLevels();
+  },
+
+  drawHome() {
+    ctx.fillStyle = "rgba(6,12,9,0.5)"; ctx.fillRect(0, 0, CFG.W, CFG.H); // Hintergrund steht still
+    drawText("JUNGLE TROOPER", CFG.W / 2, 30, 46, "#ffd23f", "center");
+    drawText("Wähle deinen Modus", CFG.W / 2, 86, 14, "#cfe0a0", "center");
+    const [a, b] = this.rects();
+    const hotA = this.hot("endless"), hotB = this.hot("levels"), oyA = hotA ? -4 : 0, oyB = hotB ? -4 : 0;
+    this.panel(a.x, a.y + oyA, a.w, a.h, hotA);
+    this.panel(b.x, b.y + oyB, b.w, b.h, hotB);
+    // Endlos: der laufende Soldat mit Tempo-Strichen
+    let cx = a.x + a.w / 2, y = a.y + oyA;
+    drawText("ENDLOS", cx, y + 14, 26, "#ffffff", "center");
+    const run = SPRITES.soldier.run, s = run[Math.floor(game.time / 0.1) % run.length];
+    for (let i = 0; i < 3; i++) px(ctx, cx - 62 + i * 5, y + 62 + i * 14, 22 - i * 4, 2, "#8fb98f");
+    drawSprite(ctx, s, cx - s.w / 2, y + 46, false);
+    drawText("Immer schneller, immer mehr", cx, y + 124, 12, "#cfe0a0", "center");
+    drawText("Gegner. Jage den Rekord!", cx, y + 139, 12, "#cfe0a0", "center");
+    drawText(game.highscore > 0 ? "Rekord: " + game.highscore : "Noch kein Rekord", cx, y + 158, 12, "#ffd23f", "center");
+    // Level: ein Boss-Gegner
+    cx = b.x + b.w / 2; y = b.y + oyB;
+    drawText("LEVEL", cx, y + 14, 26, "#ffffff", "center");
+    this.bossIcon("gorilla", cx, y + 46);
+    drawText("3 feste Level mit Bossen,", cx, y + 124, 12, "#cfe0a0", "center");
+    drawText("Speedrun auf Bestzeit", cx, y + 139, 12, "#cfe0a0", "center");
+    const done = LEVELS.filter((lv, i) => loadBest(game.store, i) !== null).length;
+    drawText("Geschafft: " + done + " von " + LEVELS.length, cx, y + 158, 12, "#ffd23f", "center");
+    drawText("Pfeiltasten: wählen      Enter, Leertaste oder Klick: öffnen", CFG.W / 2, 328, 12, "#ffffff", "center");
+  },
+
+  drawEndless() {
+    drawText("ENDLOS-MODUS", CFG.W / 2, 34, 34, "#ffd23f", "center");
+    this.panel(170, 96, 300, 150, false);
+    drawText("Immer schneller, immer mehr Gegner.", CFG.W / 2, 110, 13, "#ffffff", "center");
+    drawText("Wie weit kommst du?", CFG.W / 2, 130, 13, "#cfe0a0", "center");
+    if (game.highscore > 0) drawText("Rekord: " + game.highscore, CFG.W / 2, 156, 15, "#ffd23f", "center");
+    this.button(this.rects()[1], "LEERTASTE: START", this.hot("start"));
+    this.backButton();
+    this.controls();
+  },
+
+  drawLevels() {
+    drawText("LEVEL WÄHLEN", CFG.W / 2, 28, 30, "#ffd23f", "center");
+    drawText("Speedrun: so schnell wie möglich bis zum End-Boss", CFG.W / 2, 64, 12, "#cfe0a0", "center");
+    LEVELS.forEach((lv, i) => {
+      const r = this.rects()[i + 1], hot = this.hot(r.id), y = r.y + (hot ? -4 : 0), cx = r.x + r.w / 2;
+      this.panel(r.x, y, r.w, r.h, hot);
+      drawText(String(i + 1), r.x + 14, y + 8, 38, hot ? "#ffd23f" : "#ffffff", "left");
+      for (let k = 0; k < 3; k++) px(ctx, r.x + r.w - 40 + k * 10, y + 14, 7, 7, k <= i ? "#ffd23f" : "#3d5a44"); // Schwierigkeit
+      drawText(lv.name, cx, y + 54, 14, "#ffffff", "center");
+      this.bossIcon(lv.boss.kind, cx, y + 76 + (80 - BOSS_DEF[lv.boss.kind].h) / 2);
+      drawText("Mini-Boss: " + BOSS_DEF[lv.mini.kind].name, cx, y + 160, 10, "#cfe0a0", "center");
+      drawText("End-Boss: " + BOSS_DEF[lv.boss.kind].name, cx, y + 173, 10, "#cfe0a0", "center");
+      const best = loadBest(game.store, i);
+      drawText(best === null ? "Noch keine Zeit" : "Bestzeit " + formatTime(best), cx, y + 187, 11, best === null ? "#8a9a8e" : "#ffd23f", "center");
+    });
+    this.backButton();
+    drawText("Klick oder 1, 2, 3: Level starten      Pfeiltasten + Enter: wählen      Esc: zurück", CFG.W / 2, 328, 11, "#ffffff", "center");
+  },
+};
+
+(() => {
+  const canvas = document.getElementById("screen");
+  Menu.canvas = canvas;
+  const at = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) * CFG.W) / r.width, y: ((e.clientY - r.top) * CFG.H) / r.height }; };
+  const hit = (e) => { const p = at(e); return Menu.rects().find((r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h); };
+  canvas.addEventListener("mousemove", (e) => {
+    if (game.state !== "menu") { canvas.style.cursor = ""; return; }
+    const r = hit(e);
+    Menu.hover = r ? r.id : null;
+    if (r) Menu.focus(r.id);
+    canvas.style.cursor = r ? "pointer" : "default";
+  });
+  canvas.addEventListener("mouseleave", () => { Menu.hover = null; });
+  canvas.addEventListener("click", (e) => {
+    if (game.state !== "menu") return;
+    const r = hit(e);
+    if (r) Menu.activate(r.id);
+  });
+})();

@@ -34,7 +34,7 @@ const Input = { jump: false, duck: false, fire: false, aim: null };
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   canvas.addEventListener("mousedown", (e) => {
     if (e.button === 2) { game.throwGrenade(); return; }
-    if (e.button !== 0) return;
+    if (e.button !== 0 || game.state !== "playing") return; // in den Menüs ist ein Klick nur ein Klick
     Input.fire = true;
     Input.aim = toGame(e);
   });

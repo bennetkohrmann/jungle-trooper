@@ -442,18 +442,48 @@ window.gameChecks = {
 
     // Tasten: Menue, Neustart-Sperre, Esc
     const key = (k) => dispatchEvent(new KeyboardEvent("keydown", { key: k }));
-    game.store = mem; game.state = "menu"; key("2");
-    eq("Menue: Taste 2 startet Level 2", [game.mode, game.levelIndex, game.state], ["level", 1, "playing"]);
-    game.state = "menu"; key(" ");
-    eq("Menue: Leertaste startet Endlos", [game.mode, game.state], ["endless", "playing"]);
-    game.state = "menu"; key("9");
-    eq("Menue: nicht vorhandenes Level macht nichts", game.state, "menu");
+    game.store = mem; game.toMenu("levels"); key("2");
+    eq("Levelwahl: Taste 2 startet Level 2", [game.mode, game.levelIndex, game.state], ["level", 1, "playing"]);
+    game.toMenu("endless"); key(" ");
+    eq("Endlos-Seite: Leertaste startet Endlos", [game.mode, game.state], ["endless", "playing"]);
+    game.toMenu("levels"); key("9");
+    eq("Levelwahl: nicht vorhandenes Level macht nichts", game.state, "menu");
+
+    // Startseiten: Hauptseite -> Endlos oder Level, Tastatur und Maus
+    game.toMenu("home");
+    eq("Hauptseite ist die erste Seite", [game.state, Menu.screen, Menu.rects().length], ["menu", "home", 2]);
+    key("ArrowRight"); key(" ");
+    eq("Hauptseite: Pfeil rechts + Leertaste oeffnet die Levelwahl", Menu.screen, "levels");
+    key("ArrowRight"); key("Enter");
+    eq("Levelwahl: Pfeil rechts + Enter startet Level 2", [game.mode, game.levelIndex], ["level", 1]);
+    game.toMenu("home"); key("ArrowLeft"); key(" "); key("Escape");
+    eq("Endlos-Seite: Esc zurueck zur Hauptseite", Menu.screen, "home");
+    const canvasEl = document.getElementById("screen");
+    const click = (x, y) => { const b = canvasEl.getBoundingClientRect(); canvasEl.dispatchEvent(new MouseEvent("click", { clientX: b.left + (x * b.width) / CFG.W, clientY: b.top + (y * b.height) / CFG.H, bubbles: true })); };
+    const mid = (id) => { const r = Menu.rects().find((q) => q.id === id); return [r.x + r.w / 2, r.y + r.h / 2]; };
+    game.toMenu("home"); click(...mid("levels"));
+    eq("Klick auf die Level-Karte oeffnet die Levelwahl", Menu.screen, "levels");
+    click(...mid("back"));
+    eq("Klick auf Zurueck", Menu.screen, "home");
+    click(...mid("endless")); click(...mid("start"));
+    eq("Klick auf Endlos und Start startet das Spiel", [game.mode, game.state], ["endless", "playing"]);
+    game.toMenu("levels"); click(...mid("l2"));
+    eq("Klick auf Level 3 startet es", [game.mode, game.levelIndex, game.state], ["level", 2, "playing"]);
+    game.toMenu("home"); click(5, 5);
+    eq("Klick ins Leere macht nichts", [Menu.screen, game.state], ["home", "menu"]);
+    game.start(); const fireBefore = Input.fire; canvasEl.dispatchEvent(new MouseEvent("mousedown", { button: 0, bubbles: true })); const fireWhilePlaying = Input.fire; Input.fire = false;
+    game.toMenu("home"); canvasEl.dispatchEvent(new MouseEvent("mousedown", { button: 0, bubbles: true }));
+    eq("Klick im Menue loest keinen Schuss aus", [fireBefore, fireWhilePlaying, Input.fire], [false, true, false]);
+    game.toMenu("home"); Menu.draw === undefined; game.draw(); game.toMenu("endless"); game.draw(); game.toMenu("levels"); game.draw();
+    eq("Alle drei Seiten lassen sich zeichnen", true, true);
     game.start("level", 0); game.hearts = 1; game.hurt(); key(" ");
     eq("Game Over: Leertaste sofort danach wird ignoriert", game.state, "gameover");
     game.time += 1; key(" ");
     eq("Game Over: nach der Sperre Neustart im selben Level", [game.state, game.mode, game.levelIndex], ["playing", "level", 0]);
-    game.state = "paused"; key("Escape");
-    eq("Pause: Esc fuehrt ins Menue", game.state, "menu");
+    game.start("level", 1); game.state = "paused"; key("Escape");
+    eq("Pause im Level: Esc fuehrt in die Levelwahl, Spiel aufgeraeumt", [game.state, Menu.screen, Menu.sel, game.enemies.length], ["menu", "levels", 1, 0]);
+    game.start(); game.state = "paused"; key("Escape");
+    eq("Pause im Endlos-Modus: Esc fuehrt zur Endlos-Seite", [game.state, Menu.screen], ["menu", "endless"]);
 
     game.store = saved; game.state = "menu";
     return r;
