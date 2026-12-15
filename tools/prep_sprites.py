@@ -45,13 +45,35 @@ def remove_background(img, tol):
     return img
 
 
-def hard_alpha(img):
+def defringe(img):
+    """Entfernt magenta/violette Leuchtränder (Pixel, bei denen Rot und Blau deutlich über Grün liegen)."""
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a and r - g > 45 and b - g > 45:
+                px[x, y] = (0, 0, 0, 0)
+    return img
+
+
+def desaturate_tint(img):
+    """Nach dem Verkleinern: restliche violette Randpixel grau färben (Rot und Blau auf den Grünwert)."""
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a and r - g > 10 and b - g > 10:
+                px[x, y] = (g, g, g, a)
+    return img
+
+
+def hard_alpha(img, cut=128):
     """Entfernt halbtransparente Ränder, damit nichts verschwommen wirkt (Pixel-Look)."""
     px = img.load()
     for y in range(img.height):
         for x in range(img.width):
             r, g, b, a = px[x, y]
-            px[x, y] = (r, g, b, 255 if a >= 128 else 0)
+            px[x, y] = (r, g, b, 255 if a >= cut else 0)
     return img
 
 
@@ -71,6 +93,8 @@ def main():
     ap.add_argument("--tol", type=int, default=60, help="Toleranz für die Hintergrundfarbe (Standard 60)")
     ap.add_argument("--split", type=int, default=1, help="ein Streifenbild in N gleich breite Einzelbilder schneiden")
     ap.add_argument("--flip", action="store_true", help="Bilder waagrecht spiegeln (z. B. wenn die Figur nach rechts statt nach links blickt)")
+    ap.add_argument("--defringe", action="store_true", help="magenta/violetten Leuchtrand um die Figur entfernen")
+    ap.add_argument("--alpha", type=int, default=128, help="ab welcher Deckkraft ein Randpixel bleibt (kleiner = dünne Linien bleiben erhalten)")
     ap.add_argument("images", nargs="+")
     a = ap.parse_args()
 
@@ -83,6 +107,8 @@ def main():
         else:
             sources.append(img)
     cleaned = [remove_background(img, a.tol) for img in sources]
+    if a.defringe:
+        cleaned = [defringe(im) for im in cleaned]
     if len({im.size for im in cleaned}) == 1 and len(cleaned) > 1:
         # Gleich große Bilder (Streifen): alle am gemeinsamen Rahmen zuschneiden, damit die Figur zwischen den Bildern nicht springt.
         boxes = [im.getbbox() for im in cleaned]
@@ -104,7 +130,7 @@ def main():
         top = (ch - f.height) // 2 if a.align == "center" else ch - f.height
         canvas.paste(f, ((cw - f.width) // 2, top), f)  # mittig, Füße unten (oder ganz mittig)
         name = f"{a.name}_{i}.png" if multi else f"{a.name}.png"
-        hard_alpha(canvas).save(os.path.join(ASSETS, name))
+        (desaturate_tint(hard_alpha(canvas, a.alpha)) if a.defringe else hard_alpha(canvas, a.alpha)).save(os.path.join(ASSETS, name))
         print("geschrieben:", name, canvas.size)
     write_manifest()
 

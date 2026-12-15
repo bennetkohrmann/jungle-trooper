@@ -2,12 +2,13 @@
 // Er steht in game.enemies mit isBoss = true, darum gelten Schüsse, Berührung und Granaten wie bei anderen Gegnern,
 // nur dass er hit() mit Lebenspunkten statt sofort zu sterben benutzt.
 const BOSS_DEF = {
-  gorilla: { w: 64, h: 72, name: "GORILLA", cd: 2.4 },
-  croc: { w: 92, h: 30, name: "KROKODIL", cd: 3.4 },
-  golem: { w: 60, h: 80, name: "STEIN-GOLEM", cd: 2.6 },
-  tank: { w: 96, h: 46, name: "PANZER", cd: 2.8 },
-  heli: { w: 84, h: 38, name: "KAMPFHUBSCHRAUBER", cd: 2.2 },
-  general: { w: 44, h: 58, name: "GENERAL", cd: 3.2 },
+  // w, h = Größe der Bilder in assets/boss_*.png (ohne Bilder wird der gemalte Platzhalter so groß gezeichnet)
+  gorilla: { w: 75, h: 84, name: "GORILLA", cd: 2.4 },
+  croc: { w: 83, h: 40, name: "KROKODIL", cd: 3.4 },
+  golem: { w: 74, h: 84, name: "STEIN-GOLEM", cd: 2.6 },
+  tank: { w: 93, h: 56, name: "PANZER", cd: 2.8 },
+  heli: { w: 102, h: 60, name: "KAMPFHUBSCHRAUBER", cd: 2.2 },
+  general: { w: 75, h: 64, name: "GENERAL", cd: 3.2 },
 };
 const CROC_WIND = 0.5, CROC_RUN = 1.8; // Anlauf-Zittern, Lauf hin und zurück (Sekunden)
 
@@ -30,6 +31,7 @@ class Boss {
     this.t = 0;
     this.arrived = false;
     this.flash = 0;
+    this.fireT = 0; // Panzer: Mündungsfeuer nach dem Schuss
     this.dashT = 0; // Krokodil: verbleibende Zeit des Angriffs
     this.burst = 0; // übrige Schüsse einer Salve
     this.burstT = 0;
@@ -47,6 +49,7 @@ class Boss {
   update(dt, speed, game) {
     this.t += dt;
     this.flash = Math.max(0, this.flash - dt);
+    this.fireT = Math.max(0, this.fireT - dt);
     if (!this.arrived) {
       this.x -= (speed + 140) * K * dt;
       if (this.x <= this.homeX) { this.x = this.homeX; this.arrived = true; }
@@ -70,7 +73,7 @@ class Boss {
   attack(game) {
     const t = this.type, g = game.projectiles;
     if (t === "gorilla") g.push(new Projectile(this.x, CFG.GROUND_Y - 14, -170 * K, 0, 0, "barrel", 14));
-    else if (t === "tank") g.push(new Projectile(this.x - 6, CFG.GROUND_Y - 30, -240 * K, 0, 0, "shell", 12));
+    else if (t === "tank") { this.fireT = 0.15; g.push(new Projectile(this.x - 6, CFG.GROUND_Y - 30, -240 * K, 0, 0, "shell", 12)); }
     else if (t === "golem") g.push(lobbedShot({ x: this.x, y: this.y + this.h * 0.2 }, game.player, 1.0, 900, "rock", 12));
     else if (t === "croc") this.dashT = CROC_WIND + CROC_RUN;
     else { this.burst = t === "general" ? 3 : 2; this.burstT = 0; } // heli, general: Salve
@@ -81,7 +84,25 @@ class Boss {
     game.projectiles.push(aimedBullet(from, game.player, (this.type === "heli" ? 220 : 240) * K));
   }
 
-  hitbox() { return { x: this.x + this.w * 0.08, y: this.y + this.h * 0.08, w: this.w * 0.84, h: this.h * 0.88 }; }
+  // Der General hält die Pistole weit nach links: nur der Körper (rechte Hälfte) zählt.
+  hitbox() {
+    if (this.type === "general") return { x: this.x + this.w * 0.4, y: this.y + this.h * 0.05, w: this.w * 0.5, h: this.h * 0.93 };
+    return { x: this.x + this.w * 0.08, y: this.y + this.h * 0.08, w: this.w * 0.84, h: this.h * 0.88 };
+  }
+
+  // Bild aus assets/ (zwei Bilder: Ruhe und Angriff). Gibt false zurück, wenn es keine gibt.
+  drawImage(ctx, x, y, windup) {
+    const frames = SPRITES.boss[this.type];
+    if (!frames || !frames[0] || !frames[1]) return false;
+    const t = this.type;
+    const f = t === "gorilla" ? (windup ? 0 : 1)
+      : t === "tank" ? (this.fireT > 0 ? 1 : 0)
+      : t === "heli" ? Math.floor(this.t * 12) % 2
+      : t === "general" ? (windup || this.burst > 0 ? 1 : 0)
+      : (windup ? 1 : 0); // Krokodil: Maul auf, Golem: Fels hoch
+    drawSprite(ctx, frames[f], x, y, false);
+    return true;
+  }
 
   draw(ctx) {
     const w = this.w, h = this.h;
@@ -91,6 +112,7 @@ class Boss {
     const R = (fx, fy, fw, fh, c) => px(ctx, Math.round(x + fx * w), Math.round(y + fy * h), Math.max(1, Math.round(fw * w)), Math.max(1, Math.round(fh * h)), c);
     ctx.globalAlpha = this.flash > 0 ? 0.55 : 1;
     const windup = this.cd < 0.45 || this.dashT > 0;
+    if (this.drawImage(ctx, x, y, windup)) { ctx.globalAlpha = 1; return; }
     switch (this.type) {
       case "gorilla":
         R(0.18, 0.28, 0.66, 0.5, "#2d2d33"); R(0.34, 0.34, 0.32, 0.22, "#4a4a54");

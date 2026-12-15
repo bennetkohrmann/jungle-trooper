@@ -85,11 +85,16 @@ const Menu = {
     drawText("Maus: zielen, schießen   G oder rechte Maustaste: Granate   P: Pause   Esc: Menü", CFG.W / 2, 334, 12, "#ffffff", "center");
   },
 
-  bossIcon(kind, cx, y) {
+  // Boss-Bild, mittig um cx, Unterkante bottom, höchstens maxH hoch (verkleinert, wenn nötig).
+  bossIcon(kind, cx, bottom, maxH) {
     if (!this.boss || this.boss.type !== kind) this.boss = new Boss(kind, 0);
-    this.boss.x = Math.round(cx - this.boss.w / 2);
-    this.boss.y = y;
-    this.boss.draw(ctx);
+    const b = this.boss, s = Math.min(1, maxH / b.h, 130 / b.w), w = Math.round(b.w * s), h = Math.round(b.h * s);
+    ctx.save();
+    ctx.translate(Math.round(cx - w / 2), Math.round(bottom - h));
+    ctx.scale(s, s);
+    b.x = 0; b.y = 0; b.cd = 9; b.dashT = 0; b.flash = 0; b.fireT = 0; b.burst = 0;
+    b.draw(ctx);
+    ctx.restore();
   },
 
   draw() {
@@ -118,7 +123,7 @@ const Menu = {
     // Level: ein Boss-Gegner
     cx = b.x + b.w / 2; y = b.y + oyB;
     drawText("LEVEL", cx, y + 14, 26, "#ffffff", "center");
-    this.bossIcon("gorilla", cx, y + 46);
+    this.bossIcon("gorilla", cx, y + 114, 66);
     drawText("3 feste Level mit Bossen,", cx, y + 124, 12, "#cfe0a0", "center");
     drawText("Speedrun auf Bestzeit", cx, y + 139, 12, "#cfe0a0", "center");
     const done = LEVELS.filter((lv, i) => loadBest(game.store, i) !== null).length;
@@ -146,7 +151,7 @@ const Menu = {
       drawText(String(i + 1), r.x + 14, y + 8, 38, hot ? "#ffd23f" : "#ffffff", "left");
       for (let k = 0; k < 3; k++) px(ctx, r.x + r.w - 40 + k * 10, y + 14, 7, 7, k <= i ? "#ffd23f" : "#3d5a44"); // Schwierigkeit
       drawText(lv.name, cx, y + 54, 14, "#ffffff", "center");
-      this.bossIcon(lv.boss.kind, cx, y + 76 + (80 - BOSS_DEF[lv.boss.kind].h) / 2);
+      this.bossIcon(lv.boss.kind, cx, y + 154, 76);
       drawText("Mini-Boss: " + BOSS_DEF[lv.mini.kind].name, cx, y + 160, 10, "#cfe0a0", "center");
       drawText("End-Boss: " + BOSS_DEF[lv.boss.kind].name, cx, y + 173, 10, "#cfe0a0", "center");
       const best = loadBest(game.store, i);

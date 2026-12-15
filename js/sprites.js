@@ -293,6 +293,7 @@ const SPRITES = {
     "..DDDD..",
   ], { D: "#2a1a0e", B: "#5a3a1e", L: "#9a7a52" }),
   enemy: [],
+  boss: {}, // boss_<art>_0/1 aus assets/, sonst werden die Bosse in bosses.js gemalt
   shield: shieldPix(),
   grenade: grenadePix(),
   heart: gridSprite([
@@ -311,7 +312,7 @@ SPRITES.enemy = SPRITES.soldier.run.map((s) => tintFlip(s, "rgba(170,50,40,0.5)"
 
 // Fertige Bilder aus assets/ ersetzen die gemalten Figuren. Namen: soldier_run_0..3, soldier_jump, soldier_duck,
 // bat_0/1, snake_0/1, spider_0/1, monkey_0/1, enemy_run_0..3 (.png). ASSET_FILES kommt aus assets/manifest.js.
-const ASSET_RE = /^(soldier_run|soldier_jump|soldier_duck|soldier_climb|bat|snake|spider|monkey|enemy_run)(?:_(\d))?\.png$/;
+const ASSET_RE = /^(soldier_run|soldier_jump|soldier_duck|soldier_climb|bat|snake|spider|monkey|enemy_run|boss_(?:gorilla|croc|golem|tank|heli|general))(?:_(\d))?\.png$/;
 (typeof ASSET_FILES !== "undefined" ? ASSET_FILES : []).forEach((file) => {
   const m = ASSET_RE.exec(file);
   if (!m) return;
@@ -322,6 +323,7 @@ const ASSET_RE = /^(soldier_run|soldier_jump|soldier_duck|soldier_climb|bat|snak
     else if (m[1] === "soldier_jump") SPRITES.soldier.jump = s;
     else if (m[1] === "soldier_duck") SPRITES.soldier.duck = s;
     else if (m[1] === "enemy_run") SPRITES.enemy[i] = s;
+    else if (m[1].startsWith("boss_")) (SPRITES.boss[m[1].slice(5)] ||= [])[i] = s;
     else if (m[1] === "soldier_climb") SPRITES.soldier.climb[i] = s;
     else SPRITES[m[1]][i] = s;
   };
