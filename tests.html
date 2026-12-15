@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Jungle Trooper Tests</title>
+<body style="background:#111;color:#ddd;font:14px monospace">
+<pre id="out"></pre>
+<script src="js/config.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/save.js"></script>
+<script src="js/levels/level1.js"></script>
+<script src="js/levels/level2.js"></script>
+<script src="js/levels/level3.js"></script>
+<script>
+let fails = 0;
+const out = document.getElementById("out");
+function check(name, fn, expected) {
+  let actual;
+  try { actual = fn(); } catch (e) { actual = "FEHLER: " + e.message; }
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  if (!ok) fails++;
+  out.textContent += (ok ? "OK   " : "FAIL ") + name + (ok ? "" : " -> " + JSON.stringify(actual) + " statt " + JSON.stringify(expected)) + "\n";
+}
+const mem = (v) => ({ v, getItem() { return this.v; }, setItem(k, x) { this.v = x; } });
+const boom = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
+const A = { x: 0, y: 0, w: 10, h: 10 };
+
+check("rectsOverlap ueberlappend", () => rectsOverlap(A, { x: 5, y: 5, w: 10, h: 10 }), true);
+check("rectsOverlap nur beruehrend", () => rectsOverlap(A, { x: 10, y: 0, w: 10, h: 10 }), false);
+check("rectsOverlap getrennt", () => rectsOverlap(A, { x: 50, y: 50, w: 10, h: 10 }), false);
+check("difficulty(0)", () => difficulty(0), { speed: 100, spawnInterval: 3.2, batChance: 0.25 });
+check("difficulty(1e6) gedeckelt", () => difficulty(1e6), { speed: 220, spawnInterval: 1.6, batChance: 0.5 });
+check("calcScore(105,2)", () => calcScore(105, 2), 60);
+check("aimVector nach unten", () => aimVector({ x: 0, y: 0 }, { x: 0, y: 5 }), { x: 0, y: 1 });
+check("aimVector gleicher Punkt", () => aimVector({ x: 3, y: 3 }, { x: 3, y: 3 }), { x: 1, y: 0 });
+check("aimVector ohne Ziel", () => aimVector({ x: 3, y: 3 }, undefined), { x: 1, y: 0 });
+check("bossHp waechst und ist gedeckelt", () => [bossHp("heli", 0), bossHp("heli", 3), bossHp("heli", 100)], [10, 19, 32]);
+check("bossHp nie unter 1", () => Object.keys(BOSS_BASE_HP).every((k) => bossHp(k, 0) >= 1), true);
+const evs = (i) => buildEvents(LEVELS[i]);
+check("Level: drei Level geladen mit steigendem Tempo", () => [LEVELS.length, LEVELS[0].speed < LEVELS[1].speed && LEVELS[1].speed < LEVELS[2].speed], [3, true]);
+check("Level: gleiche Daten, gleiche Ereignisse", () => JSON.stringify(evs(0)) === JSON.stringify(evs(0)), true);
+check("Level: nach Strecke sortiert", () => [0, 1, 2].every((i) => evs(i).every((e, k, a) => k === 0 || a[k - 1].at <= e.at)), true);
+check("Level: genau Mini-Boss und End-Boss, End-Boss zuletzt", () => [0, 1, 2].map((i) => { const b = evs(i).filter((e) => e.type === "boss"); const last = evs(i)[evs(i).length - 1]; return [b.length, b[0].final, b[1].final, last === b[1], last.at === LEVELS[i].length]; }), [[2, false, true, true, true], [2, false, true, true, true], [2, false, true, true, true]]);
+check("Level: Bosse nach Plan (Hubschrauber/Gorilla, Panzer/Krokodil, General/Golem)", () => [0, 1, 2].map((i) => evs(i).filter((e) => e.type === "boss").map((e) => e.kind)), [["heli", "gorilla"], ["tank", "croc"], ["general", "golem"]]);
+check("Level: um die Bosse bleibt es leer", () => [0, 1, 2].every((i) => { const mini = Math.round(LEVELS[i].mini.at * LEVELS[i].length); return evs(i).filter((e) => e.type !== "boss").every((e) => Math.abs(e.at - mini) > 350 && e.at < LEVELS[i].length - 350); }), true);
+check("Level: verschiedene seeds, verschiedene Ereignisse", () => JSON.stringify(buildEvents({ ...LEVELS[0], seed: 1 })) !== JSON.stringify(evs(0)), true);
+check("Level: enthaelt Gegner, Abschnitte und Extras", () => ["snake", "segment", "pickup"].map((t) => evs(0).some((e) => e.type === t)), [true, true, true]);
+check("formatTime", () => [0, 5.04, 83.46, 600, 59.96].map(formatTime), ["0:00.0", "0:05.0", "1:23.5", "10:00.0", "1:00.0"]);
+check("loadBest ohne Eintrag / Muell", () => [loadBest(mem(null), 0), loadBest(mem("abc"), 0), loadBest(boom, 0)], [null, null, null]);
+check("saveBest: schneller speichert, langsamer nicht", () => { const s = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } }; return [saveBest(s, 1, 90), saveBest(s, 1, 80), saveBest(s, 1, 85), saveBest(s, 2, 70), loadBest(s, 1)]; }, [90, 80, 80, 70, 80]);
+check("saveBest gesperrter Store", () => saveBest(boom, 0, 50), 50);
+check("speechAllowed erster Spruch", () => speechAllowed(0, null), true);
+check("speechAllowed zu frueh", () => speechAllowed(7.9, 0), false);
+check("speechAllowed nach 8 s", () => speechAllowed(8, 0), true);
+check("loadHighscore ohne Store", () => loadHighscore(null), 0);
+check("loadHighscore Muell", () => loadHighscore(mem("abc")), 0);
+check("loadHighscore 120", () => loadHighscore(mem("120")), 120);
+check("loadHighscore gesperrter Store", () => loadHighscore(boom), 0);
+check("saveHighscore niedriger bleibt 120", () => { const s = mem("120"); return [saveHighscore(s, 50), s.v]; }, [120, "120"]);
+check("saveHighscore hoeher speichert", () => { const s = mem("120"); return [saveHighscore(s, 200), s.v]; }, [200, "200"]);
+check("saveHighscore gesperrter Store", () => saveHighscore(boom, 5), 5);
+
+out.textContent += fails ? fails + " Test(s) fehlgeschlagen\n" : "Alle Tests bestanden\n";
+</script>

@@ -1,0 +1,2 @@
+// Liste der fertigen Bilder in assets/. Wird von tools/prep_sprites.py aktualisiert.
+const ASSET_FILES = ["bat_0.png", "bat_1.png", "enemy_run_0.png", "enemy_run_1.png", "enemy_run_2.png", "enemy_run_3.png", "monkey_0.png", "monkey_1.png", "snake_0.png", "snake_1.png", "soldier_climb_0.png", "soldier_climb_1.png", "soldier_climb_2.png", "soldier_climb_3.png", "soldier_duck.png", "soldier_jump.png", "soldier_run_0.png", "soldier_run_1.png", "soldier_run_2.png", "soldier_run_3.png", "spider_0.png", "spider_1.png"];

@@ -1,0 +1,5 @@
+docs/Figuren/
+docs/~$*
+.playwright-mcp/
+*.pyc
+__pycache__/
