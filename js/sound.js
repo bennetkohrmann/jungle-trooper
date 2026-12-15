@@ -1,27 +1,75 @@
-// Retro-Töne aus dem Code (WebAudio) und Browser-Stimme für die Soldaten-Sprüche.
+// Musik und Retro-Töne aus dem Code (WebAudio), Browser-Stimme für die Soldaten-Sprüche. Alles einzeln schaltbar in den
+// Einstellungen: Musik ist an, Effekte und Stimmen sind aus (klangen noch nicht gut).
 // Ohne Audio-Unterstützung oder vor der ersten Eingabe passiert einfach nichts.
-// SOUND_ON = false: Ton und Stimme sind vorerst aus (klang noch nicht gut). Auf true setzen, dann läuft alles wieder.
-const SOUND_ON = false;
 const MUTE_KEY = "jungleTrooper.muted";
+const SOUND_KEYS = { music: true, fx: false, voice: false }; // Schalter und ihre Voreinstellung
+
+// Hintergrundmelodie in a-Moll, Achtelnoten als MIDI-Nummern (0 = Pause), und ein Basston je Takt.
+const MELODY = [
+  69, 0, 72, 0, 76, 0, 74, 72,  74, 0, 71, 0, 67, 0, 71, 0,  72, 0, 69, 0, 65, 0, 69, 72,  71, 0, 68, 0, 64, 0, 68, 71,
+  69, 0, 72, 0, 76, 0, 79, 76,  77, 0, 74, 0, 71, 0, 74, 77,  76, 0, 72, 0, 69, 0, 72, 76,  74, 71, 68, 71, 69, 0, 0, 0,
+];
+const BASS = [45, 43, 41, 40, 45, 43, 41, 40];
+const NOTE_LEN = 0.22;
 
 const Sound = {
   ctx: null,
   muted: false,
   store: null,
+  music: true,
+  fx: false,
+  voice: false,
+  step: 0, // nächste Achtel der Melodie
+  nextAt: 0, // ihre Startzeit in ctx.currentTime
+  out: null, // Lautstärkeregler der Musik
 
   init(store) {
     this.store = store;
     try { this.muted = !!store && store.getItem(MUTE_KEY) === "1"; } catch (e) { this.muted = false; }
+    for (const [k, def] of Object.entries(SOUND_KEYS)) {
+      let v = null;
+      try { v = store && store.getItem("jungleTrooper." + k); } catch (e) { /* gesperrt: Voreinstellung */ }
+      this[k] = v === "1" || (v !== "0" && def);
+    }
+  },
+
+  toggle(k) {
+    this[k] = !this[k];
+    if (this[k]) this.muted = false;
+    else if (k === "voice" && window.speechSynthesis) speechSynthesis.cancel();
+    try {
+      if (this.store) { this.store.setItem("jungleTrooper." + k, this[k] ? "1" : "0"); if (this[k]) this.store.setItem(MUTE_KEY, "0"); }
+    } catch (e) { /* gesperrt: gilt nur für diese Sitzung */ }
+    this.unlock();
   },
 
   // Browser erlauben Ton erst nach einer Eingabe des Spielers.
   unlock() {
-    if (!SOUND_ON) return;
+    if (!this.music && !this.fx && !this.voice) return;
     if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
+      if (!AC) return;
+      this.ctx = new AC();
+      this.out = this.ctx.createGain();
+      this.out.connect(this.ctx.destination);
+      setInterval(() => this.pump(), 80);
     } catch (e) { this.ctx = null; }
+  },
+
+  // Plant die Melodie immer ein Stück im Voraus ein.
+  pump() {
+    const c = this.ctx, play = this.music && !this.muted && !document.hidden && c.state === "running";
+    this.out.gain.value = play ? 1 : 0;
+    if (!play) return;
+    if (this.nextAt < c.currentTime) this.nextAt = c.currentTime + 0.05;
+    while (this.nextAt < c.currentTime + 0.3) {
+      const note = MELODY[this.step], at = this.nextAt - c.currentTime, hz = (m) => 440 * 2 ** ((m - 69) / 12);
+      if (note) this.tone(hz(note), hz(note), NOTE_LEN * 1.6, "square", 0.018, at, this.out);
+      if (this.step % 4 === 0) this.tone(hz(BASS[this.step >> 3]), hz(BASS[this.step >> 3]), NOTE_LEN * 3.5, "triangle", 0.05, at, this.out);
+      this.step = (this.step + 1) % MELODY.length;
+      this.nextAt += NOTE_LEN;
+    }
   },
 
   toggleMute() {
@@ -32,7 +80,7 @@ const Sound = {
   },
 
   // Ein Ton: Frequenz von f0 nach f1 in dur Sekunden, nach delay Sekunden gestartet.
-  tone(f0, f1, dur, type = "square", vol = 0.06, delay = 0) {
+  tone(f0, f1, dur, type = "square", vol = 0.06, delay = 0, dest = this.ctx.destination) {
     const c = this.ctx, t = c.currentTime + delay;
     const o = c.createOscillator(), g = c.createGain();
     o.type = type;
@@ -40,7 +88,7 @@ const Sound = {
     o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(c.destination);
+    o.connect(g); g.connect(dest);
     o.start(t); o.stop(t + dur + 0.02);
   },
 
@@ -68,12 +116,12 @@ const Sound = {
   },
 
   play(name) {
-    if (!SOUND_ON || this.muted || !this.ctx) return;
+    if (!this.fx || this.muted || !this.ctx) return;
     try { this.EFFECTS[name](this); } catch (e) { /* Ton darf das Spiel nie stören */ }
   },
 
   speak(text) {
-    if (!SOUND_ON || this.muted || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
+    if (!this.voice || this.muted || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
     try {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US"; u.rate = 1.05; u.pitch = 0.8;
@@ -84,5 +132,4 @@ const Sound = {
   },
 };
 
-addEventListener("keydown", () => Sound.unlock());
-addEventListener("mousedown", () => Sound.unlock());
+for (const ev of ["keydown", "mousedown", "touchend", "click"]) addEventListener(ev, () => Sound.unlock()); // Safari zählt erst touchend als Eingabe

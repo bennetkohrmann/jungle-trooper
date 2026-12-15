@@ -14,7 +14,7 @@ Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canva
 
 **Soldaten:** Auf der Startseite „SOLDAT“ (Taste S) wählt man den Soldaten. Vier Stück: Dschungel, Wüste (Rekord 300), Schnee (1000), Rambo (2500). Freigeschaltet wird mit dem Endlos-Highscore, die Wahl wird gespeichert. Jeder hat eigene Bilder (`assets/skin1_*` bis `skin3_*`).
 
-**Handy:** Auf Geräten mit Touch erscheinen Knöpfe links (Springen, Ducken), rechts (Granate) und unten Mitte (Pause, in der Pause auch Menü). Tippen oder Halten aufs Bild schießt dorthin. Am PC zum Ausprobieren `index.html?touch=1` öffnen.
+**Handy:** Auf Geräten mit Touch erscheinen Knöpfe links (Springen, darüber Granate), rechts (Ducken) und oben rechts (Pause, in der Pause auch Menü). Tippen oder Halten aufs Bild schießt dorthin. Am PC zum Ausprobieren `index.html?touch=1` öffnen.
 
 **Baumkronen:** An einer Leiter am Boden die Sprungtaste drücken, oder in eine hängende Liane springen. Oben läuft der Ast ein Stück, dann fällt man zurück auf den Boden.
 
@@ -22,4 +22,4 @@ Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canva
 
 **Tests:** `tests.html` prüft die reine Spiellogik. Das laufende Spiel lässt sich in der Browser-Konsole mit `tests/game-checks.js` prüfen.
 
-Entwurf und Plan stehen in `docs/superpowers/`. Ton und Stimme sind vorerst aus (`SOUND_ON` in `js/sound.js`). Geplant sind noch Feinschliff und GitHub Pages.
+Entwurf und Plan stehen in `docs/superpowers/`. Musik, Soundeffekte und Stimmen lassen sich auf der Startseite unter „EINSTELLUNGEN“ schalten (Effekte und Stimmen sind ab Werk aus).

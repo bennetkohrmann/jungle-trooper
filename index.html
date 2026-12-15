@@ -18,9 +18,10 @@
   body { display: flex; align-items: center; justify-content: center; }
   canvas { image-rendering: pixelated; background: #000; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   /* Schrift liegt als zweite Ebene in voller Bildschirmauflösung über dem Spiel, damit sie scharf bleibt */
-  #touch { position: absolute; pointer-events: none; }
-  #touch button { position: absolute; pointer-events: auto; width: 10%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #ffd23f; background: rgba(8,24,14,0.4); color: #fff; font: bold 1em "Courier New", monospace; touch-action: none; user-select: none; -webkit-user-select: none; display: none; }
-  #touch button:active { background: rgba(63,138,58,0.8); }
+  /* Knopfebene deckt den ganzen Bildschirm, damit die Knöpfe auch auf den schwarzen Rändern neben dem Spielfeld liegen können */
+  #touch { position: fixed; inset: 0; pointer-events: none; }
+  #touch button { position: absolute; pointer-events: auto; aspect-ratio: 1; padding: 0; border-radius: 50%; border: 2px solid rgba(225,225,225,0.45); background: rgba(140,140,140,0.35); color: rgba(255,255,255,0.9); font: bold 3.2vmin "Courier New", monospace; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; display: none; }
+  #touch button:active { background: rgba(185,185,185,0.55); }
   #rotate { display: none; position: fixed; inset: 0; background: #000; color: #ffd23f; font: bold 20px "Courier New", monospace; align-items: center; justify-content: center; text-align: center; z-index: 10; }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
   #text { position: absolute; image-rendering: auto; background: none; pointer-events: none; }
@@ -43,11 +44,8 @@
     canvas.style.width = 640 * s + "px";
     canvas.style.height = 360 * s + "px";
     const t = document.getElementById("text"), r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    for (const el of [t, document.getElementById("touch")]) { // Schrift- und Knopfebene decken das Spielfeld genau ab
-      el.style.left = r.left + "px"; el.style.top = r.top + "px";
-      el.style.width = r.width + "px"; el.style.height = r.height + "px";
-    }
-    document.getElementById("touch").style.fontSize = Math.max(8, (10 * r.width) / 640) + "px"; // Knopfschrift wächst mit dem Bild
+    t.style.left = r.left + "px"; t.style.top = r.top + "px"; // Schriftebene deckt das Spielfeld genau ab
+    t.style.width = r.width + "px"; t.style.height = r.height + "px";
     t.width = Math.max(640, Math.round(r.width * dpr)); t.height = Math.round((t.width * 360) / 640);
   };
   addEventListener("resize", fit);

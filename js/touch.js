@@ -1,5 +1,5 @@
-// Handy-Bedienung: Knöpfe links (Springen/Klettern, Ducken), rechts (Granate), unten Mitte (Pause, in der Pause auch Menü).
-// Schießen ist Tippen oder Halten auf dem Spielfeld (siehe input.js). Die Knöpfe liegen in #touch über dem Spielfeld und
+// Handy-Bedienung: links Springen/Klettern mit der Granate darüber, rechts Ducken, oben rechts Pause (in der Pause dazu Menü).
+// Schießen ist Tippen oder Halten auf dem Spielfeld (siehe input.js). Die Knöpfe liegen in #touch über dem Bildschirm und
 // erscheinen nur auf Geräten mit Touch als Hauptzeigegerät. Mit ?touch=1 in der Adresse lassen sie sich am PC ausprobieren.
 const TouchUI = {
   on: matchMedia("(pointer: coarse)").matches || /[?&]touch=1/.test(location.search),
@@ -19,12 +19,11 @@ const TouchUI = {
       box.append(b);
       this.buttons[id] = b;
     };
-    make("jump", "SPRUNG", { left: "1%", bottom: "25%" }, "touchJump");
-    make("duck", "DUCKEN", { left: "1%", bottom: "4%" }, "touchDuck");
-    make("grenade", "GRANATE", { right: "1%", bottom: "4%" }, null, () => game.throwGrenade());
-    const small = { left: "44%", bottom: "4%", width: "12%" }; // der Soldat steht bei etwa 12-18 % der Breite, links davon bleiben die Knöpfe
-    make("pause", "II", small, null, () => togglePause());
-    make("menu", "MENÜ", { ...small, left: "58%" }, null, () => leaveToMenu());
+    make("jump", "SPRUNG", { left: "6px", bottom: "6vh", width: "22vmin" }, "touchJump", () => { Input.tap = true; });
+    make("duck", "DUCKEN", { right: "6px", bottom: "6vh", width: "22vmin" }, "touchDuck");
+    make("grenade", "GRANATE", { left: "calc(6px + 2vmin)", bottom: "calc(9vh + 22vmin)", width: "18vmin", fontSize: "2.6vmin" }, null, () => game.throwGrenade());
+    make("pause", "II", { right: "6px", top: "6px", width: "11vmin" }, null, () => togglePause());
+    make("menu", "MENÜ", { left: "calc(50% - 12vmin)", top: "60%", width: "24vmin", aspectRatio: "2.4", borderRadius: "99px" }, null, () => leaveToMenu());
   },
 
   // Welche Knöpfe sichtbar sind, hängt vom Spielzustand ab. Wird bei jedem Bild aufgerufen, ändert das DOM aber nur bei Wechsel.
@@ -34,7 +33,7 @@ const TouchUI = {
     const playing = state === "playing", paused = state === "paused";
     const vis = { jump: playing, duck: playing, grenade: playing, pause: playing || paused, menu: paused };
     for (const [id, b] of Object.entries(this.buttons)) b.style.display = vis[id] ? "block" : "none";
-    if (this.buttons.pause) this.buttons.pause.textContent = paused ? "WEITER" : "II";
+    if (this.buttons.pause) this.buttons.pause.textContent = paused ? "▶" : "II";
     if (!playing) { Input.touchJump = Input.touchDuck = false; Input.sync(); } // Finger weg, falls der Zustand wechselt
   },
 };

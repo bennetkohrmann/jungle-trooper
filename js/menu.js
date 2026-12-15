@@ -1,21 +1,25 @@
 // Startseiten: Hauptseite (Endlos oder Level, Soldat), Endlos-Seite, Levelwahl, Soldatenwahl. Bedienung mit Tastatur und Maus.
 // Alle Felder sind Rechtecke aus rects(); dieselben Rechtecke zeichnen die Seite und fangen Klicks ab.
 const Menu = {
-  screen: "home", // home | endless | levels | skins
+  screen: "home", // home | endless | levels | skins | settings
   sel: 0, // Fokus per Tastatur: home 0 = Endlos, 1 = Level; levels 0..2
   hover: null, // Feld unter der Maus
   canvas: null,
   boss: null, // Gorilla als Bild auf der Level-Karte
 
   rects() {
-    if (this.screen === "home") return [{ id: "endless", x: 40, y: 118, w: 270, h: 196 }, { id: "levels", x: 330, y: 118, w: 270, h: 196 }, { id: "skins", x: 516, y: 10, w: 114, h: 22 }];
+    if (this.screen === "home") return [{ id: "endless", x: 40, y: 118, w: 270, h: 196 }, { id: "levels", x: 330, y: 118, w: 270, h: 196 }, { id: "skins", x: 516, y: 5, w: 114, h: 24 }, { id: "settings", x: 10, y: 5, w: 140, h: 24 }];
     const back = { id: "back", x: 10, y: 10, w: 96, h: 22 };
     if (this.screen === "endless") return [back, { id: "start", x: 220, y: 192, w: 200, h: 34 }];
+    if (this.screen === "settings") return [back, ...this.SWITCHES.map(([id], i) => ({ id, x: 160, y: 104 + i * 58, w: 320, h: 44 }))];
     if (this.screen === "skins") return [back, ...SKINS.map((s, i) => ({ id: "skin" + i, x: 20 + i * 155, y: 80, w: 145, h: 210 }))];
     return [back, ...LEVELS.map((lv, i) => ({ id: "l" + i, x: 20 + i * 205, y: 90, w: 190, h: 204 }))];
   },
 
+  SWITCHES: [["music", "Musik"], ["fx", "Soundeffekte"], ["voice", "Stimmen"]],
+
   focusId() {
+    if (this.screen === "settings") return this.SWITCHES[this.sel][0];
     if (this.screen === "home") return ["endless", "levels"][this.sel];
     return this.screen === "endless" ? "start" : (this.screen === "skins" ? "skin" : "l") + this.sel;
   },
@@ -35,10 +39,12 @@ const Menu = {
     if (screen === "levels") this.sel = Math.min(game.levelIndex, LEVELS.length - 1);
     if (screen === "home") this.sel = game.mode === "level" ? 1 : 0;
     if (screen === "skins") this.sel = Skin.index;
+    if (screen === "settings") this.sel = 0;
   },
 
   activate(id) {
-    if (id === "endless" || id === "levels" || id === "skins") this.go(id);
+    if (id === "endless" || id === "levels" || id === "skins" || id === "settings") this.go(id);
+    else if (id in SOUND_KEYS) Sound.toggle(id);
     else if (id.startsWith("skin")) this.pickSkin(Number(id.slice(4)));
     else if (id === "back") this.go("home");
     else {
@@ -59,6 +65,12 @@ const Menu = {
     const up = k === "arrowup" || k === "w", down = k === "arrowdown" || k === "s", ok = k === " " || k === "enter";
     if (this.screen === "home") {
       if (left) this.sel = 0; else if (right) this.sel = 1; else if (ok) this.activate(this.focusId()); else if (k === "s") this.go("skins");
+    } else if (this.screen === "settings") {
+      const n = this.SWITCHES.length;
+      if (up) this.sel = (this.sel + n - 1) % n;
+      else if (down) this.sel = (this.sel + 1) % n;
+      else if (ok) this.activate(this.focusId());
+      else if (k === "escape") this.go("home");
     } else if (this.screen === "skins") {
       const n = SKINS.length;
       if (left || up) this.sel = (this.sel + n - 1) % n;
@@ -100,7 +112,7 @@ const Menu = {
 
   controls() {
     if (TouchUI.on) {
-      drawText("Knöpfe links: springen, ducken   Tippen aufs Bild: dorthin schießen   Knopf rechts: Granate", CFG.W / 2, 322, 12, "#ffffff", "center");
+      drawText("Links: springen und Granate   Rechts: ducken   Tippen aufs Bild: schießen", CFG.W / 2, 322, 12, "#ffffff", "center");
       return;
     }
     drawText("Springen/Klettern: Leertaste, W, Pfeil hoch oder 8   Ducken: S, Pfeil runter, 2 oder 5", CFG.W / 2, 316, 12, "#ffffff", "center");
@@ -146,6 +158,7 @@ const Menu = {
   draw() {
     if (this.screen === "home") this.drawHome();
     else if (this.screen === "skins") this.drawSkins();
+    else if (this.screen === "settings") this.drawSettings();
     else if (this.screen === "endless") this.drawEndless();
     else this.drawLevels();
   },
@@ -174,8 +187,21 @@ const Menu = {
     drawText("Speedrun auf Bestzeit", cx, y + 139, 12, "#cfe0a0", "center");
     const done = LEVELS.filter((lv, i) => loadBest(game.store, i) !== null).length;
     drawText("Geschafft: " + done + " von " + LEVELS.length, cx, y + 158, 12, "#ffd23f", "center");
-    this.button(this.rects()[2], "SOLDAT [S]", this.hot("skins"));
+    this.button(this.rects()[2], TouchUI.on ? "SOLDAT" : "SOLDAT [S]", this.hot("skins"));
+    this.button(this.rects()[3], "EINSTELLUNGEN", this.hot("settings"));
     drawText(TouchUI.on ? "Tippen: öffnen" : "Pfeiltasten: wählen      Enter, Leertaste oder Klick: öffnen", CFG.W / 2, 328, 12, "#ffffff", "center");
+  },
+
+  drawSettings() {
+    drawText("EINSTELLUNGEN", CFG.W / 2, 40, 30, "#ffd23f", "center");
+    this.SWITCHES.forEach(([id, label], i) => {
+      const r = this.rects()[i + 1];
+      this.panel(r.x, r.y, r.w, r.h, this.hot(id));
+      drawText(label, r.x + 18, r.y + 14, 16, "#ffffff", "left");
+      drawText(Sound[id] ? "AN" : "AUS", r.x + r.w - 18, r.y + 14, 16, Sound[id] ? "#8fe08f" : "#8a9a8e", "right");
+    });
+    this.backButton();
+    drawText(TouchUI.on ? "Tippen: an oder aus" : "Klick oder Pfeiltasten + Enter: an oder aus      Esc: zurück", CFG.W / 2, 328, 11, "#ffffff", "center");
   },
 
   drawSkins() {

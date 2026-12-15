@@ -484,7 +484,7 @@ window.gameChecks = {
 
     // Startseiten: Hauptseite -> Endlos oder Level, Tastatur und Maus
     game.toMenu("home");
-    eq("Hauptseite ist die erste Seite (zwei Karten, Soldat-Knopf)", [game.state, Menu.screen, Menu.rects().length], ["menu", "home", 3]);
+    eq("Hauptseite ist die erste Seite (zwei Karten, Soldat, Einstellungen)", [game.state, Menu.screen, Menu.rects().length], ["menu", "home", 4]);
     key("ArrowRight"); key(" ");
     eq("Hauptseite: Pfeil rechts + Leertaste oeffnet die Levelwahl", Menu.screen, "levels");
     key("ArrowRight"); key("Enter");
@@ -607,6 +607,45 @@ window.gameChecks = {
     eq("Tippen nach Game Over startet neu", game.state, "playing");
     game.state = "paused"; canvasEl.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     eq("Tippen in der Pause setzt fort", game.state, "playing");
+    const rc = (k) => b[k].getBoundingClientRect();
+    game.start(); game.hearts = 99; game.draw();
+    eq("Springen links, Ducken rechts", [rc("jump").right < innerWidth / 2, rc("duck").left > innerWidth / 2], [true, true]);
+    eq("Granate links ueber Springen", [rc("grenade").right < innerWidth / 2, rc("grenade").bottom <= rc("jump").top], [true, true]);
+    eq("Pause klein oben rechts", [rc("pause").top < 20, innerWidth - rc("pause").right < 20, rc("pause").width < rc("jump").width * 0.7], [true, true, true]);
+    eq("Knoepfe grau", getComputedStyle(b.jump).backgroundColor, "rgba(140, 140, 140, 0.35)");
+    pe(b.jump, "pointerdown"); pe(b.jump, "pointerup"); game.step(1 / 60);
+    eq("Ganz kurzer Tipp zwischen zwei Bildern springt", [game.player.onGround, game.player.vy < 0], [false, true]);
+    game.start(); game.hearts = 99; game.spawnCd = 99;
+    game.player.onGround = false; game.player.feet = CFG.GROUND_Y - 8; game.player.vy = 150;
+    pe(b.jump, "pointerdown"); pe(b.jump, "pointerup");
+    let again = false;
+    for (let i = 0; i < 12; i++) { game.step(1 / 60); if (game.player.vy < 0) again = true; }
+    eq("Tipp kurz vor dem Landen springt beim Landen", again, true);
+    game.start(); game.hearts = 99; game.spawnCd = 99;
+    game.player.onGround = false; game.player.feet = 120; game.player.vy = 0;
+    pe(b.jump, "pointerdown"); pe(b.jump, "pointerup");
+    again = false;
+    for (let i = 0; i < 90; i++) { game.step(1 / 60); if (game.player.vy < 0) again = true; }
+    eq("Tipp weit vor dem Landen verfaellt", again, false);
+    const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } };
+    const keep = [Sound.store, Sound.fx, Sound.voice, Sound.music, Sound.muted];
+    Sound.store = mem; Sound.fx = Sound.voice = false; Sound.music = true;
+    game.toMenu("home"); game.draw();
+    const gear = Menu.rects().find((x) => x.id === "settings");
+    eq("Einstellungen oben links", [!!gear && gear.x < 40, !!gear && gear.y < 40], [true, true]);
+    Menu.activate("settings"); game.draw();
+    eq("Einstellungen oeffnen sich", Menu.screen, "settings");
+    Menu.activate("fx");
+    eq("Soundeffekte an, gespeichert", [Sound.fx, mem.d["jungleTrooper.fx"]], [true, "1"]);
+    Menu.activate("voice"); Menu.activate("voice");
+    eq("Stimmen an und wieder aus", [Sound.voice, mem.d["jungleTrooper.voice"]], [false, "0"]);
+    Menu.activate("music");
+    eq("Musik aus, gespeichert", [Sound.music, mem.d["jungleTrooper.music"]], [false, "0"]);
+    Sound.init(mem);
+    eq("Gespeicherte Einstellungen werden geladen, Musik ohne Eintrag ist an", [Sound.fx, Sound.voice, Sound.music, (Sound.init({ getItem: () => null }), Sound.music)], [true, false, false, true]);
+    Menu.activate("back");
+    eq("Zurueck zur Hauptseite", Menu.screen, "home");
+    [Sound.store, Sound.fx, Sound.voice, Sound.music, Sound.muted] = keep;
     game.toMenu("home"); game.draw();
     return r;
   },

@@ -53,6 +53,7 @@ const game = {
   jumpLock: false,
   prevJump: false,
   jumpEdge: false,
+  jumpBuf: 0, // Sekunden, die ein Tipp auf den Sprungknopf noch gilt (kurz vor dem Landen oder kürzer als ein Bild)
   newRecord: false,
   newSkin: null,
   fireCd: 0,
@@ -113,6 +114,8 @@ const game = {
     this.platformsSeen = 0;
     this.pickupCd = 10;
     this.player.reset();
+    this.jumpBuf = 0;
+    Input.tap = false;
     this.jumpLock = Input.jump; // eine beim Start gehaltene Taste löst keinen Sprung aus
     this.highscore = loadHighscore(this.store);
     this.say("Locked and loaded!");
@@ -152,9 +155,13 @@ const game = {
   },
 
   tick(dt) {
-    this.jumpEdge = Input.jump && !this.prevJump; // Taste gerade neu gedrückt
+    const tapped = Input.tap;
+    if (tapped) { Input.tap = false; this.jumpBuf = 0.15; this.jumpLock = false; }
+    this.jumpEdge = tapped || (Input.jump && !this.prevJump); // Taste gerade neu gedrückt
     this.prevJump = Input.jump;
-    this.tryClimb();
+    const jump = Input.jump || this.jumpBuf > 0;
+    this.jumpBuf = Math.max(0, this.jumpBuf - dt);
+    this.tryClimb(jump);
     const d = this.level ? { speed: this.level.speed } : difficulty(this.distance); // Level: festes Tempo
     if (this.level) this.levelTime += dt;
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
@@ -166,7 +173,8 @@ const game = {
     this.ladders = this.ladders.filter((o) => !o.dead);
     this.vines = this.vines.filter((o) => !o.dead);
     const wasOnGround = this.player.onGround;
-    this.player.update(dt, { jump: Input.jump && !this.jumpLock, duck: Input.duck }, this.platforms);
+    this.player.update(dt, { jump: jump && !this.jumpLock, duck: Input.duck }, this.platforms);
+    if (this.player.climbing || (wasOnGround && this.player.vy < 0)) this.jumpBuf = 0; // Tipp ist verbraucht
     if (wasOnGround && !this.player.onGround && this.player.vy < 0 && !this.player.climbing) Sound.play("jump");
 
     this.fireCd = Math.max(0, this.fireCd - dt);
@@ -281,11 +289,11 @@ const game = {
   },
 
   // Leiter: am Boden Sprungtaste in der Leiter. Liane: in der Luft hineinspringen. Sprungtaste zählt dann nicht als Sprung.
-  tryClimb() {
+  tryClimb(jump = Input.jump) {
     const p = this.player;
     if (p.climbing) return;
     const box = p.hitbox();
-    if (p.onGround && Input.jump && !this.jumpLock) {
+    if (p.onGround && jump && !this.jumpLock) {
       const ladder = this.ladders.find((l) => !l.used && rectsOverlap(box, l.grab()));
       if (ladder) { p.startClimb(ladder); this.jumpLock = true; }
     } else if (!p.onGround && p.feet > CFG.CANOPY_Y + 20) {
@@ -443,6 +451,7 @@ const game = {
 
   // Aussehen wie in der ersten Fassung, nur mit K auf das größere Bild umgerechnet.
   drawHud() {
+    const right = CFG.W - (TouchUI.on ? 56 : 10); // am Handy sitzt oben rechts der Pause-Knopf
     for (let i = 0; i < CFG.HEARTS; i++) {
       ctx.globalAlpha = i < this.hearts ? 1 : 0.3; // verlorene Herzen blass
       drawSprite(ctx, SPRITES.heart, 10 + i * 24, 10, false, 2);
@@ -452,14 +461,14 @@ const game = {
     const ready = this.fireCd <= 0;
     ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(10, 34, 66, 6);
     ctx.fillStyle = ready ? "#e6e9ec" : "#7d848b"; ctx.fillRect(11, 35, Math.round(64 * (1 - this.fireCd / CFG.FIRE_COOLDOWN)), 4);
-    if (this.grenades > 0) drawText("GRANATEN " + this.grenades + "  [G]", 10, 46, 12, "#cfe0a0", "left");
+    if (this.grenades > 0) drawText("GRANATEN " + this.grenades + (TouchUI.on ? "" : "  [G]"), 10, 46, 12, "#cfe0a0", "left");
     if (this.boss) { // Lebensleiste des Bosses
       const b = this.boss, bw = 200, bx = (CFG.W - bw) / 2;
       ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(bx - 1, 9, bw + 2, 10);
       ctx.fillStyle = "#c0392b"; ctx.fillRect(bx, 10, Math.round(bw * Math.max(0, b.hp) / b.maxHp), 8);
       drawText(b.name, CFG.W / 2, 21, 11, "#ffffff", "center");
     }
-    if (SOUND_ON && Sound.muted) drawText("TON AUS [M]", 10, CFG.H - 18, 11, "#9aa0a5", "left");
+    if (Sound.muted) drawText("TON AUS [M]", 10, CFG.H - 18, 11, "#9aa0a5", "left");
     if (this.bubble && this.state === "playing") { // Sprechblase über dem Spieler
       ctx.font = 'bold 12px "Courier New", monospace';
       const tw = Math.ceil(ctx.measureText(this.bubble.text).width) + 12, bx = Math.max(4, Math.min(CFG.W - tw - 4, Math.round(this.player.x))), by = Math.round(this.player.feet - this.player.h - 30);
@@ -468,11 +477,11 @@ const game = {
       drawText(this.bubble.text, bx + 6, by + 4, 12, "#14141e", "left");
     }
     if (this.level) {
-      drawText("LEVEL " + (this.levelIndex + 1) + "  " + formatTime(this.levelTime), CFG.W - 10, 8, 16, "#ffffff", "right");
-      if (this.levelBest !== null) drawText("BESTZEIT " + formatTime(this.levelBest), CFG.W - 10, 27, 12, "#ffd23f", "right");
+      drawText("LEVEL " + (this.levelIndex + 1) + "  " + formatTime(this.levelTime), right, 8, 16, "#ffffff", "right");
+      if (this.levelBest !== null) drawText("BESTZEIT " + formatTime(this.levelBest), right, 27, 12, "#ffd23f", "right");
     } else {
-      drawText("PUNKTE " + this.score, CFG.W - 10, 8, 16, "#ffffff", "right");
-      drawText("REKORD " + this.highscore, CFG.W - 10, 27, 12, "#ffd23f", "right");
+      drawText("PUNKTE " + this.score, right, 8, 16, "#ffffff", "right");
+      drawText("REKORD " + this.highscore, right, 27, 12, "#ffd23f", "right");
     }
   },
 
@@ -527,7 +536,7 @@ addEventListener("keydown", (e) => {
   else if (k === " ") confirmOver();
   if (k === "escape") leaveToMenu();
   if (k === "g") game.throwGrenade();
-  if (k === "m" && SOUND_ON) Sound.toggleMute();
+  if (k === "m") Sound.toggleMute();
   if (k === "p") togglePause();
 });
 addEventListener("blur", () => { if (game.state === "playing") game.state = "paused"; });

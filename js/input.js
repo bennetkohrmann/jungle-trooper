@@ -1,5 +1,5 @@
 // Tastatur und Maus. aim ist null, solange die Maus nicht über dem Spiel ist (dann geht der Schuss nach rechts).
-const Input = { jump: false, duck: false, fire: false, aim: null, touchJump: false, touchDuck: false, sync: null };
+const Input = { jump: false, duck: false, fire: false, aim: null, touchJump: false, touchDuck: false, tap: false, sync: null };
 
 (() => {
   const canvas = document.getElementById("screen");
