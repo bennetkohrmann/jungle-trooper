@@ -8,10 +8,13 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; }
   canvas { image-rendering: pixelated; background: #000; cursor: crosshair; }
+  /* Schrift liegt als zweite Ebene in voller Bildschirmauflösung über dem Spiel, damit sie scharf bleibt */
+  #text { position: absolute; image-rendering: auto; background: none; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="screen" width="640" height="360"></canvas>
+<canvas id="text"></canvas>
 <script>
 // Ganzzahlige Skalierung, damit die Pixel scharf bleiben. Ist das Fenster kleiner als 640x360,
 // wird stattdessen verkleinert, damit das ganze Bild sichtbar bleibt. F schaltet Vollbild.
@@ -23,8 +26,13 @@
     const s = f >= 1 ? Math.max(1, Math.floor(f * 2) / 2) : f;
     canvas.style.width = 640 * s + "px";
     canvas.style.height = 360 * s + "px";
+    const t = document.getElementById("text"), r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    t.style.left = r.left + "px"; t.style.top = r.top + "px";
+    t.style.width = r.width + "px"; t.style.height = r.height + "px";
+    t.width = Math.max(640, Math.round(r.width * dpr)); t.height = Math.round((t.width * 360) / 640);
   };
   addEventListener("resize", fit);
+  addEventListener("fullscreenchange", () => setTimeout(fit, 50));
   fit();
   addEventListener("keydown", (e) => {
     if (e.key !== "f" && e.key !== "F") return;

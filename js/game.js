@@ -3,14 +3,29 @@ const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
 
+// Schrift wird nicht ins kleine Pixelbild gemalt (das wäre unscharf), sondern gesammelt und danach
+// in voller Bildschirmauflösung auf die zweite Ebene #text geschrieben.
+const textCanvas = document.getElementById("text");
+const tctx = textCanvas.getContext("2d");
+let textQueue = [];
+
 function drawText(str, x, y, size, color, align) {
-  ctx.font = "bold " + size + 'px "Courier New", monospace';
-  ctx.textAlign = align || "left";
-  ctx.textBaseline = "top";
-  ctx.fillStyle = "#14141e";
-  ctx.fillText(str, x + 1, y + 1);
-  ctx.fillStyle = color;
-  ctx.fillText(str, x, y);
+  textQueue.push([str, x, y, size, color, align || "left"]);
+}
+
+function flushText() {
+  const k = textCanvas.width / CFG.W;
+  tctx.clearRect(0, 0, textCanvas.width, textCanvas.height);
+  tctx.textBaseline = "top";
+  for (const [str, x, y, size, color, align] of textQueue) {
+    tctx.font = "bold " + size * k + 'px "Courier New", monospace';
+    tctx.textAlign = align;
+    tctx.fillStyle = "#14141e";
+    tctx.fillText(str, x * k + k, y * k + k);
+    tctx.fillStyle = color;
+    tctx.fillText(str, x * k, y * k);
+  }
+  textQueue = [];
 }
 
 function safeStore() {
@@ -380,6 +395,12 @@ const game = {
   },
 
   draw() {
+    textQueue = [];
+    this.drawScene();
+    flushText();
+  },
+
+  drawScene() {
     if (this.state === "menu" && Menu.screen === "home") { // Hauptseite: Hintergrund steht still
       drawWorld(ctx, 900);
       drawFront(ctx, 900);

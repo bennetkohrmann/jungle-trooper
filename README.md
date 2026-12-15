@@ -4,6 +4,8 @@ Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canva
 
 **Starten:** `index.html` im Browser öffnen (Doppelklick genügt, kein Server nötig).
 
+**Desktop-Verknüpfung:** `Jungle Trooper.lnk` öffnet das Spiel in einem eigenen Edge-Fenster ohne Browserleiste (zeigt immer auf diesen Ordner, ist also immer aktuell). Eine neue legt man mit Edge-Ziel `--app="file:///.../index.html"` an, Icon `assets/icon.ico`.
+
 **Steuerung:** Leertaste, W, Pfeil hoch oder 8 springen und klettern (an der Leiter im richtigen Moment drücken) · S, Pfeil runter, 2 oder 5 ducken · Maus zielen, linke Maustaste schießen (jede Sekunde) · G oder rechte Maustaste Granate · P Pause · Esc zurück ins Menü · F Vollbild
 
 **Menü:** Startseite mit zwei Karten (Endlos, Level), per Klick oder Pfeiltasten + Enter/Leertaste. Die Endlos-Seite startet mit der Leertaste, die Levelwahl zeigt drei Karten (Klick oder Taste 1, 2, 3) mit Bossen und Bestzeit. Stirbst du in einem Level, beginnst du von vorn und die Uhr startet neu. Die Level sind reine Daten in `js/levels/` (Tempo, Länge, Gegnermix, Bosse), ein neues Level braucht keinen neuen Spielcode.
