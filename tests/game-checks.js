@@ -614,7 +614,8 @@ window.gameChecks = {
     const cr = canvasEl.getBoundingClientRect();
     eq("Bild fuellt den ganzen Bildschirm (Fenster quer oeffnen)", [Math.abs(cr.width - innerWidth) < 4, Math.abs(cr.height - innerHeight) < 4], [true, true]);
     eq("Knoepfe klein", ["jump", "duck", "grenade"].map((k) => Math.round(rc(k).width / innerHeight * 100)), [21, 21, 17]);
-    eq("Sprung-Knopf 20 % Richtung Bildmitte", Math.abs(rc("jump").left - (4 + 0.1 * innerWidth)) < 2, true);
+    const half = (cr.left + game.player.x * cr.width / CFG.W) / 2, mid = (k) => (rc(k).left + rc(k).right) / 2;
+    eq("Sprung und Granate mittig zwischen Bildrand und Soldat", [Math.abs(mid("jump") - half) < 3, Math.abs(mid("grenade") - half) < 3], [true, true]);
     eq("Sprung-Knopf bleibt links vom Soldaten", rc("jump").right <= cr.left + game.player.x * cr.width / CFG.W, true);
     const realCtx = Sound.ctx; let resumed = 0;
     Sound.ctx = { state: "interrupted", resume() { resumed++; } };
