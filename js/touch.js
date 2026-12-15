@@ -19,9 +19,9 @@ const TouchUI = {
       box.append(b);
       this.buttons[id] = b;
     };
-    make("jump", "SPRUNG", { left: "4px", bottom: "5vh", width: "20.8vmin", fontSize: "3.1vmin" }, "touchJump", () => { Input.tap = true; });
+    make("jump", "SPRUNG", { left: "calc(4px + 10vw)", bottom: "5vh", width: "20.8vmin", fontSize: "3.1vmin" }, "touchJump", () => { Input.tap = true; });
     make("duck", "DUCKEN", { right: "8px", bottom: "5vh", width: "20.8vmin", fontSize: "3.1vmin" }, "touchDuck");
-    make("grenade", "GRANATE", { left: "calc(4px + 1.9vmin)", bottom: "calc(7.5vh + 20.8vmin)", width: "16.9vmin", fontSize: "2.6vmin" }, null, () => game.throwGrenade());
+    make("grenade", "GRANATE", { left: "calc(4px + 1.9vmin + 10vw)", bottom: "calc(7.5vh + 20.8vmin)", width: "16.9vmin", fontSize: "2.6vmin" }, null, () => game.throwGrenade());
     make("pause", "PAUSE", { right: "calc(var(--cx) + var(--s) * 24)", top: "calc(var(--cy) + var(--s) * 6)" }, null, () => togglePause());
     make("menu", "MENÜ", { left: "calc(50% - var(--s) * 57)", top: "60%" }, null, () => leaveToMenu());
     for (const id of ["pause", "menu"]) this.buttons[id].classList.add("flat");

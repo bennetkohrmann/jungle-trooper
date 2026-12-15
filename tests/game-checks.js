@@ -346,7 +346,7 @@ window.gameChecks = {
     eq("Hubschrauber feuert eine Salve (1 bis 3 Schuesse)", bulletsSeen(25) >= 1, true);
     b = placed("general"); b.cd = 0;
     eq("General feuert eine Salve (2 bis 3 Schuesse)", bulletsSeen(25) >= 2, true);
-    b = placed("croc"); steps(1); let minX = b.x; for (let i = 0; i < 160; i++) { game.step(0.016); minX = Math.min(minX, b.x); }
+    b = placed("croc"); steps(1); b.cd = 99; let minX = b.x; for (let i = 0; i < 160; i++) { game.step(0.016); minX = Math.min(minX, b.x); }
     eq("Krokodil rennt los und kommt zurueck", [minX < b.homeX - 300, b.x > b.homeX - 100], [true, true]);
     b = placed("croc", 0); const crocMin = (() => { let m = 1e9; for (let i = 0; i < 160; i++) { game.step(0.016); m = Math.min(m, b.hitbox().x - (game.player.hitbox().x + game.player.hitbox().w)); } return m; })();
     eq("Krokodil laeuft bis in den Spieler hinein", crocMin < 0, true);
@@ -614,7 +614,13 @@ window.gameChecks = {
     const cr = canvasEl.getBoundingClientRect();
     eq("Bild fuellt den ganzen Bildschirm (Fenster quer oeffnen)", [Math.abs(cr.width - innerWidth) < 4, Math.abs(cr.height - innerHeight) < 4], [true, true]);
     eq("Knoepfe klein", ["jump", "duck", "grenade"].map((k) => Math.round(rc(k).width / innerHeight * 100)), [21, 21, 17]);
-    eq("Sprung-Knopf ganz links am Rand", rc("jump").left <= 6, true);
+    eq("Sprung-Knopf 20 % Richtung Bildmitte", Math.abs(rc("jump").left - (4 + 0.1 * innerWidth)) < 2, true);
+    eq("Sprung-Knopf bleibt links vom Soldaten", rc("jump").right <= cr.left + game.player.x * cr.width / CFG.W, true);
+    const realCtx = Sound.ctx; let resumed = 0;
+    Sound.ctx = { state: "interrupted", resume() { resumed++; } };
+    Sound.unlock();
+    Sound.ctx = realCtx;
+    eq("Ton wird auch nach einer iOS-Unterbrechung wieder gestartet", resumed, 1);
     eq("Soldat steht am Handy 10 % weiter rechts", game.player.x, 80 + Math.round(CFG.W * 0.1));
     const ps = getComputedStyle(b.pause);
     eq("Pause sieht aus wie der Soldat-Knopf", [ps.backgroundColor, ps.borderTopColor, ps.borderRadius, b.pause.textContent], ["rgb(42, 90, 46)", "rgb(111, 154, 120)", "0px", "PAUSE"]);

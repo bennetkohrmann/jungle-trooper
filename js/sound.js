@@ -65,13 +65,17 @@ const Sound = {
   // Browser erlauben Ton erst nach einer Eingabe des Spielers.
   unlock() {
     if (!this.music && !this.fx && !this.voice) return;
-    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== "running") this.ctx.resume(); return; } // iOS kennt neben "suspended" auch "interrupted"
     try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback"; // iPhone: sonst schweigt WebAudio, sobald der Lautlos-Schalter an ist
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
       this.out = this.ctx.createGain();
       this.out.connect(this.ctx.destination);
+      const s = this.ctx.createBufferSource(); // stiller Ton in der Eingabe selbst, ältere Safaris geben erst damit frei
+      s.buffer = this.ctx.createBuffer(1, 1, 22050); s.connect(this.ctx.destination); s.start(0);
+      this.ctx.resume();
       setInterval(() => this.pump(), 80);
     } catch (e) { this.ctx = null; }
   },
@@ -79,7 +83,7 @@ const Sound = {
   // Plant die Melodie immer ein Stück im Voraus ein.
   pump() {
     const c = this.ctx, play = this.music && !this.muted && !document.hidden && c.state === "running";
-    this.out.gain.value = play ? 1 : 0;
+    this.out.gain.value = play ? 3.5 : 0; // die Töne sind leise angelegt, Handylautsprecher brauchen mehr
     if (!play) return;
     if (this.nextAt < c.currentTime) this.nextAt = c.currentTime + 0.05;
     const t = TRACKS[this.track], hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -153,4 +157,4 @@ const Sound = {
   },
 };
 
-for (const ev of ["keydown", "mousedown", "touchend", "click"]) addEventListener(ev, () => Sound.unlock()); // Safari zählt erst touchend als Eingabe
+for (const ev of ["keydown", "mousedown", "pointerup", "touchend", "click"]) addEventListener(ev, () => Sound.unlock(), true); // Safari zählt erst touchend als Eingabe
