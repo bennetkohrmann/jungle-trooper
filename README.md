@@ -1,25 +1,44 @@
-# Jungle Trooper
+<p align="center">
+  <a href="https://bennetkohrmann.github.io/jungle-trooper/"><img src="docs/img/banner.png" alt="Jungle Trooper: Pixel-Art Jump'n'Run, kostenlos im Browser spielen"></a>
+</p>
 
-Ein Dschungel-Jump'n'Run in Pixelgrafik, komplett in reinem JavaScript mit Canvas gebaut: keine Bibliotheken, keine fremden Grafiken, alle Bilder sind im Code gemalt. Ein Soldat rennt automatisch nach rechts, springt, duckt sich und schießt auf Fledermäuse, Schlangen, Spinnen und gegnerische Soldaten. Es gibt zwei Wege: den Boden und die Baumkronen (per Leiter oder Liane erreichbar, dort wartet ein Affe mit Kokosnüssen). Extras: Herz, Granate. Zwei Modi: **Endlos** (wird immer schneller, Highscore) und **drei feste Level** als Speedrun mit Bestzeit. In jedem Level wartet in der Mitte ein Mini-Boss und am Ende der End-Boss (Hubschrauber und Gorilla, Panzer und Krokodil, General und Stein-Golem). Der Soldat ruft englische Sprüche in einer Sprechblase.
+<p align="center">
+  <a href="https://bennetkohrmann.github.io/jungle-trooper/"><b>▶ Jetzt spielen</b></a> · PC und Handy · keine Installation, keine Anmeldung
+</p>
 
-**Online spielen:** https://bennetkohrmann.github.io/jungle-trooper/
+Ein Soldat rennt durch den Dschungel: springen, ducken, klettern, schießen und am Ende den Boss besiegen. Gebaut in reinem JavaScript mit Canvas, ohne Framework und ohne Build-Schritt.
 
-**Starten:** `index.html` im Browser öffnen (Doppelklick genügt, kein Server nötig).
+| Menü | Soldaten | Bosskampf |
+|:---:|:---:|:---:|
+| ![Startseite mit Endlos- und Level-Modus](docs/img/menu.png) | ![Auswahl aus vier Soldaten](docs/img/soldaten.png) | ![Kampf gegen den Panzer](docs/img/boss.png) |
 
-**Desktop-Verknüpfung:** `Jungle Trooper.lnk` öffnet das Spiel in einem eigenen Edge-Fenster ohne Browserleiste (zeigt immer auf diesen Ordner, ist also immer aktuell). Eine neue legt man mit Edge-Ziel `--app="file:///.../index.html"` an, Icon `assets/icon.ico`.
+## Features
 
-**Steuerung:** Leertaste, W, Pfeil hoch oder 8 springen und klettern (an der Leiter im richtigen Moment drücken) · S, Pfeil runter, 2 oder 5 ducken · Maus zielen, linke Maustaste schießen (jede Sekunde) · G oder rechte Maustaste Granate · P Pause · Esc zurück ins Menü · F Vollbild
+- **Endlos-Modus** mit steigendem Tempo und Highscore
+- **3 Level** als Speedrun mit Bestzeit und **6 Bossen**: Hubschrauber, Gorilla, Panzer, Krokodil, General, Stein-Golem
+- **Zwei Wege:** am Boden oder über Leitern und Lianen durch die Baumkronen
+- **4 Soldaten** zum Freischalten: Dschungel, Wüste, Schnee, Rambo
+- **4 Chiptune-Lieder**, im Code komponiert
+- **Am Handy wie eine App:** Touch-Steuerung, Vollbild, „Zum Home-Bildschirm“
 
-**Menü:** Startseite mit zwei Karten (Endlos, Level), per Klick oder Pfeiltasten + Enter/Leertaste. Die Endlos-Seite startet mit der Leertaste, die Levelwahl zeigt drei Karten (Klick oder Taste 1, 2, 3) mit Bossen und Bestzeit. Stirbst du in einem Level, beginnst du von vorn und die Uhr startet neu. Die Level sind reine Daten in `js/levels/` (Tempo, Länge, Gegnermix, Bosse), ein neues Level braucht keinen neuen Spielcode.
+## Steuerung
 
-**Soldaten:** Auf der Startseite „SOLDAT“ (Taste S) wählt man den Soldaten. Vier Stück: Dschungel, Wüste (Rekord 300), Schnee (1000), Rambo (2500). Freigeschaltet wird mit dem Endlos-Highscore, die Wahl wird gespeichert. Jeder hat eigene Bilder (`assets/skin1_*` bis `skin3_*`).
+| | PC | Handy |
+|---|---|---|
+| Springen / Klettern | Leertaste, W, ↑ | Knopf links |
+| Ducken | S, ↓ | Knopf rechts |
+| Schießen | Maus zielen, linke Maustaste | aufs Bild tippen |
+| Granate | G oder rechte Maustaste | Knopf links oben |
+| Pause | P | Knopf oben rechts |
 
-**Handy:** Auf Geräten mit Touch erscheinen Knöpfe links (Springen, darüber Granate), rechts (Ducken) und oben rechts (Pause, in der Pause auch Menü). Tippen oder Halten aufs Bild schießt dorthin. Am PC zum Ausprobieren `index.html?touch=1` öffnen.
+## Lokal starten
 
-**Baumkronen:** An einer Leiter am Boden die Sprungtaste drücken, oder in eine hängende Liane springen. Oben läuft der Ast ein Stück, dann fällt man zurück auf den Boden.
+`index.html` doppelklicken. Kein Server nötig.
 
-**Eigene Figuren:** fertige PNGs aus Gemini ersetzen die gemalten Figuren, siehe `docs/gemini-prompts.md`, `docs/gemini-prompts-etappe2.md` und `tools/prep_sprites.py`.
+## Technik
 
-**Tests:** `tests.html` prüft die reine Spiellogik. Das laufende Spiel lässt sich in der Browser-Konsole mit `tests/game-checks.js` prüfen.
-
-Entwurf und Plan stehen in `docs/superpowers/`. Musik (vier eigene Chiptune-Lieder zur Auswahl), Soundeffekte und Stimmen lassen sich auf der Startseite unter „EINSTELLUNGEN“ schalten (Effekte und Stimmen sind ab Werk aus).
+- HTML5 Canvas + Vanilla JavaScript, Musik über die WebAudio API
+- Level sind reine Daten in [`js/levels/`](js/levels/), ein neues Level braucht keinen neuen Spielcode
+- Tests: [`tests.html`](tests.html) für die Spiellogik, [`tests/game-checks.js`](tests/game-checks.js) für das laufende Spiel
+- Figuren mit Gemini erzeugt und mit [`tools/prep_sprites.py`](tools/prep_sprites.py) zu Sprites verarbeitet
+- Entwickelt mit [Claude Code](https://claude.com/claude-code); Entwurf und Pläne stehen in [`docs/superpowers/`](docs/superpowers/)
